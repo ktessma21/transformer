@@ -27,14 +27,17 @@ def save_checkpoint(
 def load_checkpoint(
     src : str | os.PathLike | typing.BinaryIO |  typing.IO[bytes],
     model : torch.nn.Module, 
-    optimizer: torch.optim.Optimizer
+    optimizer: torch.optim.Optimizer = None, 
+    map_location: torch.device | str = "cpu", 
+    weights_only: bool = False
 ) -> int:
     
     
-    checkpoint = torch.load(src)
+    checkpoint = torch.load(src, map_location=map_location, weights_only=weights_only)
 
     model.load_state_dict(checkpoint["model"])
-    optimizer.load_state_dict(checkpoint["optimizer"])
+    if optimizer:
+        optimizer.load_state_dict(checkpoint["optimizer"])
 
     return checkpoint["iteration"]
 

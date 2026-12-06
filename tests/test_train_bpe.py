@@ -3,7 +3,7 @@ import json
 import time
 from collections import Counter
 
-from src.bpe import Tokenizer, build_new
+from src.bpe import build_new
 
 
 from .adapters import run_train_bpe
@@ -137,22 +137,3 @@ def test_build_new_combines_matching_replacements():
 
     assert result == expected
     assert sequences == expected
-
-
-def test_train_bpe_from_files(tmp_path):
-    vocab, merges = run_train_bpe(FIXTURES_PATH / "corpus.en", 500, ["<|endoftext|>"])
-    byte_encoder = gpt2_bytes_to_unicode()
-
-    def serialize(token):
-        return "".join(byte_encoder[byte] for byte in token)
-
-    vocab_path = tmp_path / "vocab.json"
-    merges_path = tmp_path / "merges.txt"
-    vocab_path.write_text(json.dumps({serialize(token): i for i, token in vocab.items()}), encoding="utf-8")
-    merges_path.write_text("\n".join(f"{serialize(left)} {serialize(right)}" for left, right in merges), encoding="utf-8")
-    tokenizer = Tokenizer.from_files(str(vocab_path), str(merges_path), ["<|endoftext|>"])
-    assert tokenizer.vocab == vocab
-    assert list(tokenizer.merge_rank) == merges
-    text = "Hello café! <|endoftext|> 🌍"
-    assert tokenizer.encode(text) == Tokenizer(vocab, merges, ["<|endoftext|>"]).encode(text)
-    assert tokenizer.decode(tokenizer.encode(text)) == text

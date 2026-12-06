@@ -1,8 +1,16 @@
 """Train the TinyStories transformer with the assignment's starting settings."""
 
 import sys
+from pathlib import Path
 
 from scripts import loading_together
+from .decoder import decode, load_pkl
+from src.bpe import Tokenizer
+from argparse import ArgumentParser
+
+import torch
+
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 
 TOKEN_BUDGET = 327_680_000
@@ -11,7 +19,7 @@ CONTEXT_LENGTH = 256
 TRAINING_STEPS = TOKEN_BUDGET // (BATCH_SIZE * CONTEXT_LENGTH)
 
 
-def main():
+def train_llm():
     loading_together.main([
         "--batch-size", str(BATCH_SIZE),
         "--context-length", str(CONTEXT_LENGTH),
@@ -26,6 +34,32 @@ def main():
         "--log-src", "logs/tinystories.jsonl",
         *sys.argv[1:],
     ])
+
+def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float = 0.85):
+    parser = ArgumentParser()
+    parser.add_argument("--model-path", type=str, required=True)
+    args = parser.parse_args()
+
+    vocab = load_pkl(DATA_DIR / "vocab.pkl")
+    merges = load_pkl(DATA_DIR / "merges.pkl")
+
+    tokenizer = Tokenizer(vocab, merges, ["<|endoftext|>"])
+
+    input_ids = torch.tensor([tokenizer.encode(prompt)])
+
+    print("Decoding...")
+
+    results = decode(args, max_token=15, temp=0.5, p_val=0.85, input_ids=input_ids)
+    for i, result in enumerate(results):
+        print(f"Result {i}: {result}")
+
+
+
+
+def main():
+    prompt = "I love you my mom"
+    run_llm(prompt)
+
 
 
 if __name__ == "__main__":

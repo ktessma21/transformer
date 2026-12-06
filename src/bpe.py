@@ -1,4 +1,3 @@
-import json
 from heapq import heappush, heappop
 from itertools import pairwise # note that this could actually be done via zip(), but zip takes two args arr, arr[1:] - they are copies of each other. needs O(N) extra memory
 
@@ -8,37 +7,6 @@ import regex as re
 # this is a good paper. https://dl.acm.org/doi/pdf/10.1145/3808330
 
 class Tokenizer:
-    @classmethod
-    def from_files(
-        cls,
-        vocab_filepath: str,
-        merges_filepath: str,
-        special_tokens: list[str] | None = None,
-    ):
-        """Load GPT-2 byte-encoded JSON vocabulary and space-separated merges."""
-        visible = list(range(33, 127)) + list(range(161, 173)) + list(range(174, 256))
-        byte_decoder = {chr(byte): byte for byte in visible}
-        for offset, byte in enumerate(byte for byte in range(256) if byte not in visible):
-            byte_decoder[chr(256 + offset)] = byte
-
-        def decode_token(token):
-            return bytes(byte_decoder[character] for character in token)
-
-        with open(vocab_filepath, encoding="utf-8") as vocab_file:
-            vocab = {
-                token_id: decode_token(token)
-                for token, token_id in json.load(vocab_file).items()
-            }
-        merges = []
-        with open(merges_filepath, encoding="utf-8") as merges_file:
-            for line in merges_file:
-                line = line.rstrip("\r\n")
-                if not line or line.startswith("#version:"):
-                    continue
-                left, right = line.split(" ")
-                merges.append((decode_token(left), decode_token(right)))
-        return cls(vocab, merges, special_tokens)
-
     def __init__(
         self,
         vocab: dict[int, bytes],

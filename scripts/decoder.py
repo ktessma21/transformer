@@ -8,6 +8,7 @@ from pathlib import Path
 from src.bpe import Tokenizer
 from src import Transformer_LM
 from src.softmax import softmax
+from src.data import load_checkpoint
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
@@ -37,17 +38,29 @@ def top_p(x: torch.Tensor, p, dim = -1):
 def decode(
     args,
     *,
-    log_src: Path | None = None,
     max_token: int,
     temp: float,
     p_val: float,
     input_ids: torch.Tensor,  # [batch_size, sequence_length]
 ):
+    # For now let's define context length here
+    context_length = 256
     model = Transformer_LM(
-        d_model=args.d_model, num_heads=args.num_heads, d_ff=args.d_ff,
-        theta=args.theta, vocab_size=args.vocab_size,
-        context_length=args.context_length, num_layers=args.num_layers,
-    ).to(args.device)
+        d_model=512,
+        num_heads=16,
+        d_ff=1344,
+        theta=10_000.0,
+        vocab_size=10_000,
+        context_length=context_length,  # 256, already defined above
+        num_layers=4,
+    )
+    _ = load_checkpoint(
+        args.model_path, 
+        model, 
+        map_location="cpu", 
+        weights_only=True
+    )
+    model.eval()
 
     vocab = load_pkl(DATA_DIR / "vocab.pkl")
     merges = load_pkl(DATA_DIR / "merges.pkl")
@@ -59,15 +72,17 @@ def decode(
     prompt_len = input_ids.shape[1] 
 
     for i in range(max_token):
-        pred = model(input_ids) # [batch_size, sequence_length, vocab_size]
+        # here fix the input size for the context length problem. 
+        prompt = input_ids[:, -context_length:] # max should be [batch_size, context_length]
+        pred = model(prompt) # [batch_size, sequence_length, vocab_size]
         # here we need to choose which exact vocab_size is our choice. 
 
         pred = pred[:, -1, :] # [batch_size, vocab_size]
         pred = softmax(pred, dim = -1, T = temp)
         pred = top_p(pred, p_val)
 
-        pred = pred.masked_fill(finished, stop_token)
-        finished |= pred.eq(stop_token)
+        pred = pred.masked_fill(finished, stop_token_id)
+        finished |= pred.eq(stop_token_id)
         input_ids = torch.cat([input_ids, pred[:, None]], dim=1)
 
         if finished.all():

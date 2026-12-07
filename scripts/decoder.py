@@ -10,7 +10,6 @@ from src import Transformer_LM
 from src.softmax import softmax
 from src.data import load_checkpoint
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 def load_pkl(file_src: Path):
     if not file_src.is_file():
@@ -18,6 +17,14 @@ def load_pkl(file_src: Path):
 
     with file_src.open(mode="rb") as f:
         return pickle.load(f)
+
+
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+
+vocab = load_pkl(DATA_DIR / "vocab.pkl")
+merges = load_pkl(DATA_DIR / "merges.pkl")
+tokenizer = Tokenizer(vocab, merges, ["<|endoftext|>"])
+stop_token_id = tokenizer.encode("<|endoftext|>")[0]
 
 def top_p(x: torch.Tensor, p, dim = -1):
     # kept_ids = torch.Tensor()
@@ -35,7 +42,7 @@ def top_p(x: torch.Tensor, p, dim = -1):
     return sorted_ids.gather(dim=1, index=index).squeeze(-1)
 
 
-def decode(
+def generator(
     args,
     *,
     max_token: int,
@@ -61,12 +68,6 @@ def decode(
         weights_only=True
     )
     model.eval()
-
-    vocab = load_pkl(DATA_DIR / "vocab.pkl")
-    merges = load_pkl(DATA_DIR / "merges.pkl")
-    
-    tokenizer = Tokenizer(vocab, merges, ["<|endoftext|>"])
-    stop_token_id = tokenizer.encode("<|endoftext|>")[0]
     finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device)   
 
     prompt_len = input_ids.shape[1] 
@@ -88,13 +89,27 @@ def decode(
         if finished.all():
             break
     
-    results = []
+    return input_ids[:, prompt_len:].tolist()
+        
+def decode_stream(args,
+                    *,
+                    max_token: int,
+                    temp: float,
+                    p_val: float,
+                    input_ids: torch.Tensor):
 
-    for row in input_ids[:, prompt_len:].tolist():
+    results = []
+    
+    ans = generator(
+        args,
+        max_token=max_token,
+        temp=temp,
+        p_val=p_val,
+        input_ids=input_ids
+    )
+    for row in ans:
         if stop_token_id in row: # there might not be there if max_token encountered
             row = row[:row.index(stop_token_id)]
         results.append(tokenizer.decode(row))
 
     return results
-        
-

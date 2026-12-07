@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from scripts import loading_together
-from .decoder import decode, load_pkl
+from .decoder import decode_stream, load_pkl
 from src.bpe import Tokenizer
 from argparse import ArgumentParser
 
@@ -49,7 +49,7 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
     print("Decoding...")
 
-    results = decode(args, max_token=15, temp=0.5, p_val=0.85, input_ids=input_ids)
+    results = decode_stream(args, max_token=max_token, temp=temp, p_val=p_val, input_ids=input_ids)
     for i, result in enumerate(results):
         print(f"Result {i}: {result}")
 
@@ -57,7 +57,7 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
 
 def main():
-    prompt = "I love you my mom"
+    prompt = "I am so sorry I don't want this to happen to you."
     run_llm(prompt)
 
 

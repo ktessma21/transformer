@@ -49,10 +49,20 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
     print("Decoding...")
 
-    results = decode_stream(args, max_token=max_token, temp=temp, p_val=p_val, input_ids=input_ids)
-    for i, result in enumerate(results):
-        print(f"Result {i}: {result}")
+    # if you have more batches then they can't be streamed to the same output window. 
+    metrics = {}
+    for i, result in decode_stream(
+        args, max_token=max_token, temp=temp, p_val=p_val, input_ids=input_ids, metrics=metrics
+    ):
+        print(result, end="", flush=True)
 
+    print()
+    print(f"TTFT = {metrics['ttft_seconds']:.6f} s")
+    tokens_per_second = metrics["tokens_per_second"]
+    if tokens_per_second is None:
+        print("TPS = unavailable (no steps after the first token)")
+    else:
+        print(f"TPS = {tokens_per_second:.2f} tokens/s")
 
 
 

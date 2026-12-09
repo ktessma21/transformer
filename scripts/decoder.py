@@ -43,6 +43,45 @@ def top_p(x: torch.Tensor, p, dim = -1):
     return sorted_ids.gather(dim=1, index=index).squeeze(-1)
 
 
+def prefill(model, input_ids, context_length, temp, p_val, finished, metrics=None):
+    first_step_started = perf_counter()
+    prompt = input_ids[:, -context_length:]
+    logits = model(prompt)[:, -1, :]
+    pred = top_p(softmax(logits, dim=-1, T=temp), p_val)
+    pred = pred.masked_fill(finished, stop_token_id)
+    finished |= pred.eq(stop_token_id)
+    input_ids = torch.cat([input_ids, pred[:, None]], dim=1)
+    if metrics is not None:
+        metrics["ttft_seconds"] = perf_counter() - first_step_started
+    return pred, input_ids
+
+
+def decode(model, input_ids, context_length, temp, p_val, finished, steps, metrics=None):
+    decode_seconds = 0.0
+    generated_tokens = 0
+
+    for _ in range(steps):
+        step_started = perf_counter()
+        prompt = input_ids[:, -context_length:]
+        logits = model(prompt)[:, -1, :]
+        pred = top_p(softmax(logits, dim=-1, T=temp), p_val)
+        pred = pred.masked_fill(finished, stop_token_id)
+        finished |= pred.eq(stop_token_id)
+        input_ids = torch.cat([input_ids, pred[:, None]], dim=1)
+        if metrics is not None:
+            decode_seconds += perf_counter() - step_started
+            generated_tokens += (pred != stop_token_id).sum().item()
+        yield pred
+
+        if finished.all():
+            break
+
+    if metrics is not None:
+        metrics["tokens_per_second"] = (
+            generated_tokens / decode_seconds if decode_seconds else None
+        )
+
+
 def generator(
     args,
     *,
@@ -72,59 +111,22 @@ def generator(
     model.eval()
     finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device) 
 
-    first_step_started = perf_counter()
-    prompt = input_ids[:, -context_length:] # max should be [batch_size, context_length]
-    pred = model(prompt) # [batch_size, sequence_length, vocab_size]
-    # here we need to choose which exact vocab_size is our choice. 
-
-    pred = pred[:, -1, :] # [batch_size, vocab_size]
-    pred = softmax(pred, dim = -1, T = temp)
-    pred = top_p(pred, p_val)
-
-    pred = pred.masked_fill(finished, stop_token_id)
-    finished |= pred.eq(stop_token_id)
-    input_ids = torch.cat([input_ids, pred[:, None]], dim=1)
-    if metrics is not None:
-        metrics["ttft_seconds"] = perf_counter() - first_step_started
+    pred, input_ids = prefill(
+        model, input_ids, context_length, temp, p_val, finished, metrics
+    )
     yield pred
 
-    decode_seconds = 0.0
-    generated_tokens = 0
+    yield from decode(
+        model, input_ids, context_length, temp, p_val, finished, max_token - 1, metrics
+    )
 
-    for i in range(max_token - 1):
-        step_started = perf_counter()
-        # here fix the input size for the context length problem. 
-        prompt = input_ids[:, -context_length:] # max should be [batch_size, context_length]
-        pred = model(prompt) # [batch_size, sequence_length, vocab_size]
-        # here we need to choose which exact vocab_size is our choice. 
-
-        pred = pred[:, -1, :] # [batch_size, vocab_size]
-        pred = softmax(pred, dim = -1, T = temp)
-        pred = top_p(pred, p_val)
-
-        pred = pred.masked_fill(finished, stop_token_id)
-        finished |= pred.eq(stop_token_id)
-        input_ids = torch.cat([input_ids, pred[:, None]], dim=1)
-        if metrics is not None:
-            decode_seconds += perf_counter() - step_started
-            generated_tokens += (pred != stop_token_id).sum().item()
-        yield pred
-
-        if finished.all():
-            break
-
-    if metrics is not None:
-        metrics["tokens_per_second"] = (
-            generated_tokens / decode_seconds if decode_seconds else None
-        )
-
-def decode_stream(args,
-                    *,
-                    max_token: int,
-                    temp: float,
-                    p_val: float,
-                    input_ids: torch.Tensor,
-                    metrics: dict | None = None):
+def stream_text(args,
+                *,
+                max_token: int,
+                temp: float,
+                p_val: float,
+                input_ids: torch.Tensor,
+                metrics: dict | None = None):
 
     buffers = [bytearray() for _ in range(input_ids.shape[0])]
 

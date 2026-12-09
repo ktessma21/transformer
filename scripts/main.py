@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from scripts import loading_together
-from .decoder import decode_stream, load_pkl
+from .decoder import load_pkl, stream_text
 from src.bpe import Tokenizer
 from argparse import ArgumentParser
 
@@ -51,7 +51,7 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
     # if you have more batches then they can't be streamed to the same output window. 
     metrics = {}
-    for i, result in decode_stream(
+    for i, result in stream_text(
         args, max_token=max_token, temp=temp, p_val=p_val, input_ids=input_ids, metrics=metrics
     ):
         print(result, end="", flush=True)

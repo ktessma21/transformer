@@ -33,11 +33,15 @@ class Transformer_LM(nn.Module):
     def forward(
         self,
         in_indices: Int[Tensor, " batch_size sequence_length"],
+        past_kv=None
     ) -> Float[Tensor, "batch sequence_length vocab_size"]:
         
         e = self.embedding(in_indices)
-        for transformer in self.layers:
-            e = transformer(e)
+        for i, transformer in enumerate(self.layers):
+            if past_kv is None:
+                e = transformer(e)
+            else:
+                e, past_kv[i] = transformer(e, past_kv=past_kv[i])
 
         e = self.norm(e)
         e = self.linear(e)

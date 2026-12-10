@@ -13,7 +13,7 @@ class Transformer_Block(nn.Module):
                 d_model: int,
                 num_heads: int,
                 d_ff: int,
-                max_seq_len: int,
+                context_length: int,
                 theta: float ) -> None:
         
         super().__init__()
@@ -24,19 +24,20 @@ class Transformer_Block(nn.Module):
         self.ln1 = RMSNorm(d_model) # 4BSD
         self.ln2 = RMSNorm(d_model) # 4BSD
 
-        self.rope = Rope(theta=theta, d_k=self.attn.head_dim, max_seq_len=max_seq_len)
+        self.rope = Rope(theta=theta, d_k=self.attn.head_dim, max_seq_len=context_length)
 
     def forward(self, 
-                in_features: Float[Tensor, " batch sequence_length d_model"]
-                )-> Float[Tensor, " batch sequence_length d_model"]: # Total = 2*B*S*D + FLOPs(attn, 4BSD + 6BSDF + 2BSF + 4BSD)
+                in_features: Float[Tensor, " batch sequence_length d_model"], 
+                past_kv=None
+                )-> Tensor | tuple[Tensor, tuple[Tensor, Tensor, int]]: # Total = 2*B*S*D + FLOPs(attn, 4BSD + 6BSDF + 2BSF + 4BSD)
 
-        token_positions = torch.arange(
-                in_features.shape[1],
-                device=in_features.device
-            )
-        
-        y = in_features + self.attn(self.ln1(in_features), token_positions, self.rope) # addition [seq_len * d_model] flops
+        start = 0 if past_kv is None else past_kv[2]
+        token_positions = torch.arange(start, start + in_features.shape[1], device=in_features.device)
+        attended = self.attn(self.ln1(in_features), token_positions, self.rope, past_kv)
+        if past_kv is not None:
+            attended, past_kv = attended
+        y = in_features + attended
         y = y + self.ffn(self.ln2(y)) # addition [seq_len * d_model] flops 
         
-        return y
+        return y if past_kv is None else (y, past_kv)
     

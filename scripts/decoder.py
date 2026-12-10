@@ -10,6 +10,7 @@ from src.bpe import Tokenizer
 from src import Transformer_LM
 from src.softmax import softmax
 from src.data import load_checkpoint
+from scripts.model_config import MODEL_CONFIG
 
 
 def load_pkl(file_src: Path):
@@ -43,10 +44,10 @@ def top_p(x: torch.Tensor, p, dim = -1):
     return sorted_ids.gather(dim=1, index=index).squeeze(-1)
 
 
-def prefill(model, input_ids, context_length, temp, p_val, finished, metrics=None):
+def prefill(model, input_ids, context_length, temp, p_val, finished, past_kv, metrics=None):
     first_step_started = perf_counter()
     prompt = input_ids[:, -context_length:]
-    logits = model(prompt)[:, -1, :]
+    logits = model(prompt, past_kv)[:, -1, :]
     pred = top_p(softmax(logits, dim=-1, T=temp), p_val)
     pred = pred.masked_fill(finished, stop_token_id)
     finished |= pred.eq(stop_token_id)
@@ -56,14 +57,14 @@ def prefill(model, input_ids, context_length, temp, p_val, finished, metrics=Non
     return pred, input_ids
 
 
-def decode(model, input_ids, context_length, temp, p_val, finished, steps, metrics=None):
+def decode(model, input_ids, context_length, temp, p_val, finished, steps, past_kv, metrics=None):
     decode_seconds = 0.0
     generated_tokens = 0
 
     for _ in range(steps):
         step_started = perf_counter()
-        prompt = input_ids[:, -context_length:]
-        logits = model(prompt)[:, -1, :]
+        prompt = input_ids[:, -1:]
+        logits = model(prompt, past_kv)[:, -1, :]
         pred = top_p(softmax(logits, dim=-1, T=temp), p_val)
         pred = pred.masked_fill(finished, stop_token_id)
         finished |= pred.eq(stop_token_id)
@@ -91,17 +92,8 @@ def generator(
     input_ids: torch.Tensor,  # [batch_size, sequence_length]
     metrics: dict | None = None,
 ):
-    # For now let's define context length here
-    context_length = 256
-    model = Transformer_LM(
-        d_model=512,
-        num_heads=16,
-        d_ff=1344,
-        theta=10_000.0,
-        vocab_size=10_000,
-        context_length=context_length,  # 256, already defined above
-        num_layers=4,
-    )
+    context_length = MODEL_CONFIG["context_length"]
+    model = Transformer_LM(**MODEL_CONFIG)
     _ = load_checkpoint(
         args.model_path, 
         model, 
@@ -111,13 +103,18 @@ def generator(
     model.eval()
     finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device) 
 
+    past_kv = []
+    for _ in range(MODEL_CONFIG["num_layers"]):
+        shape = (input_ids.shape[0], context_length, MODEL_CONFIG["d_model"])
+        past_kv.append((torch.empty(shape, device=input_ids.device), torch.empty(shape, device=input_ids.device), 0)) # (past_K, past_V, cache_len)
+
     pred, input_ids = prefill(
-        model, input_ids, context_length, temp, p_val, finished, metrics
+        model, input_ids, context_length, temp, p_val, finished, past_kv, metrics
     )
     yield pred
 
     yield from decode(
-        model, input_ids, context_length, temp, p_val, finished, max_token - 1, metrics
+        model, input_ids, context_length, temp, p_val, finished, max_token - 1, past_kv, metrics
     )
 
 def stream_text(args,

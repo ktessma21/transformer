@@ -39,13 +39,25 @@ class MultiHeadAttention(nn.Module):
     def forward(self, 
                 in_features: Float[Tensor, " ... sequence_length d_model"], 
                 token_positions: torch.Tensor | None = None,
-                rope: nn.Module | None = None):
+                rope: nn.Module | None = None, 
+                past_kv = None) -> Tensor | tuple[Tensor, tuple[Tensor, Tensor, int]]: 
 
         # first get Q, K, V 
         Q = in_features @ self.WQ.T # 2 BS(D^2)
         K = in_features @ self.WK.T # 2 BS(D^2)
         V = in_features @ self.WV.T # 2 BS(D^2)
 
+        cache_len = 0
+        if past_kv is not None:
+            past_K, past_V, cache_len = past_kv
+            end = cache_len + K.shape[-2]
+            past_K[..., cache_len:end, :] = K
+            past_V[..., cache_len:end, :] = V
+            K = past_K[..., :end, :]
+            V = past_V[..., :end, :]
+            past_kv = (past_K, past_V, end)
+
+        # this is done after caching gets resolved.
         Q = Q.reshape(*Q.shape[:-1], self.num_heads, self.head_dim)
         K = K.reshape(*K.shape[:-1], self.num_heads, self.head_dim)
         V = V.reshape(*V.shape[:-1], self.num_heads, self.head_dim)
@@ -56,22 +68,24 @@ class MultiHeadAttention(nn.Module):
         # then create a mask to turn off some part 
 
         mask = torch.ones(
-            (Q.shape[-2], Q.shape[-2]),
+            (Q.shape[-2], K.shape[-2]),
             dtype=torch.bool,
             device=Q.device
         )
 
-        mask = ~torch.triu(mask, diagonal=1)
+        mask = ~torch.triu(mask, diagonal=cache_len + 1)
 
         if rope is not None:
             Q = rope(Q, token_positions)
-            K = rope(K, token_positions)
+            key_positions = torch.arange(K.shape[-2], device=K.device) if cache_len else token_positions
+            K = rope(K, key_positions)
 
         multihead = attention(Q, K, V, mask)
         multihead = multihead.transpose(-3, -2)
         multihead = multihead.reshape(*multihead.shape[:-2], self.d_model)
 
         # return by multiplying it with self.WO
-        return multihead @ self.WO.T # 2BS(D^2) flops 
+        output = multihead @ self.WO.T
+        return output if past_kv is None else (output, past_kv)
 
 

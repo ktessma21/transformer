@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from scripts import loading_together
+from scripts.model_config import MODEL_CONFIG
 from .decoder import load_pkl, stream_text
 from src.bpe import Tokenizer
 from argparse import ArgumentParser
@@ -15,21 +16,18 @@ DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 TOKEN_BUDGET = 327_680_000
 BATCH_SIZE = 8
-CONTEXT_LENGTH = 256
+CONTEXT_LENGTH = MODEL_CONFIG["context_length"]
 TRAINING_STEPS = TOKEN_BUDGET // (BATCH_SIZE * CONTEXT_LENGTH)
 
 
 def train_llm():
+    model_args = []
+    for name, value in MODEL_CONFIG.items():
+        model_args.extend(["--" + name.replace("_", "-"), str(value)])
     loading_together.main([
+        *model_args,
         "--batch-size", str(BATCH_SIZE),
-        "--context-length", str(CONTEXT_LENGTH),
         "--num-iterations", str(TRAINING_STEPS),
-        "--vocab-size", "10000",
-        "--d-model", "512",
-        "--d-ff", "1344",
-        "--theta", "10000",
-        "--num-layers", "4",
-        "--num-heads", "16",
         "--device", "mps",
         "--log-src", "logs/tinystories.jsonl",
         *sys.argv[1:],

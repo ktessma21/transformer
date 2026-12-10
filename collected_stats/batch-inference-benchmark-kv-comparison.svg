@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="2100" viewBox="0 0 1040 2100"><rect width="1040" height="2100" fill="white"/><g font-family="system-ui,sans-serif" fill="#172538"><text x="45" y="44" font-size="28" text-anchor="start" fill="#172538">TinyStories inference · KV cache comparison</text><text x="45" y="73" font-size="14" text-anchor="start" fill="#172538">Median of five trials per batch size · individual trial values below</text><text x="45" y="101" font-size="15" text-anchor="start" fill="#637288">●  No cache</text><text x="165" y="101" font-size="15" text-anchor="start" fill="#007765">●  KV cache</text><text x="65" y="148" font-size="19" text-anchor="start" fill="#172538">Time to first token (ms)</text><path d="M65 405h415" stroke="#dde4eb"/><text x="59" y="409" font-size="12" text-anchor="end" fill="#172538">0</text><path d="M65 350h415" stroke="#dde4eb"/><text x="59" y="354" font-size="12" text-anchor="end" fill="#172538">10</text><path d="M65 295h415" stroke="#dde4eb"/><text x="59" y="299" font-size="12" text-anchor="end" fill="#172538">20</text><path d="M65 240h415" stroke="#dde4eb"/><text x="59" y="244" font-size="12" text-anchor="end" fill="#172538">30</text><path d="M65 185h415" stroke="#dde4eb"/><text x="59" y="189" font-size="12" text-anchor="end" fill="#172538">40</text><text x="83" y="427" font-size="13" text-anchor="middle" fill="#172538">1</text><text x="159" y="427" font-size="13" text-anchor="middle" fill="#172538">2</text><text x="235" y="427" font-size="13" text-anchor="middle" fill="#172538">4</text><text x="311" y="427" font-size="13" text-anchor="middle" fill="#172538">8</text><text x="387" y="427" font-size="13" text-anchor="middle" fill="#172538">16</text><text x="463" y="427" font-size="13" text-anchor="middle" fill="#172538">32</text><polyline points="83,378.985 159,367.6 235,363.365 311,326.57 387,287.08 463,218.44" stroke="#637288" stroke-width="3" fill="none"/><polyline points="83,380.4441060431418 159,375.46385053545237 235,364.14141846151324 311,341.16745652252575 387,294.57535048393765 463,204.35174996353453" stroke="#007765" stroke-width="3" fill="none"/><text x="260" y="454" font-size="14" text-anchor="middle" fill="#172538">Batch size (sequences)</text><text x="575" y="148" font-size="19" text-anchor="start" fill="#172538">Aggregate decode throughput (tokens/s)</text><path d="M575 405h415" stroke="#dde4eb"/><text x="569" y="409" font-size="12" text-anchor="end" fill="#172538">0</text><path d="M575 350h415" stroke="#dde4eb"/><text x="569" y="354" font-size="12" text-anchor="end" fill="#172538">375</text><path d="M575 295h415" stroke="#dde4eb"/><text x="569" y="299" font-size="12" text-anchor="end" fill="#172538">750</text><path d="M575 240h415" stroke="#dde4eb"/><text x="569" y="244" font-size="12" text-anchor="end" fill="#172538">1125</text><path d="M575 185h415" stroke="#dde4eb"/><text x="569" y="189" font-size="12" text-anchor="end" fill="#172538">1500</text><text x="593" y="427" font-size="13" text-anchor="middle" fill="#172538">1</text><text x="669" y="427" font-size="13" text-anchor="middle" fill="#172538">2</text><text x="745" y="427" font-size="13" text-anchor="middle" fill="#172538">4</text><text x="821" y="427" font-size="13" text-anchor="middle" fill="#172538">8</text><text x="897" y="427" font-size="13" text-anchor="middle" fill="#172538">16</text><text x="973" y="427" font-size="13" text-anchor="middle" fill="#172538">32</text><polyline points="593,385.47866666666664 669,383.044 745,377.5733333333333 821,375.784 897,378.3213333333333 973,375.00666666666666" stroke="#637288" stroke-width="3" fill="none"/><polyline points="593,350.09102844861656 669,353.90101992049176 745,322.489295843171 821,294.9569355607375 897,254.3817263970775 973,213.15289449927903" stroke="#007765" stroke-width="3" fill="none"/><text x="770" y="454" font-size="14" text-anchor="middle" fill="#172538">Batch size (sequences)</text><text x="45" y="500" font-size="14" text-anchor="start" fill="#172538">step_95000.pt · ARM64 CPU · 10 threads · 14-token prompt · up to 100 generated tokens · temperature 1 · top-p 0.85</text><text x="45" y="527" font-size="14" text-anchor="start" fill="#172538">TTFT excludes checkpoint loading and cache allocation. TPS counts non-stop tokens after the first step across the batch.</text><text x="45" y="553" font-size="14" text-anchor="start" fill="#172538">Source: archived no-cache benchmark and current cached generator · December 9, 2026</text>
+<text x="45" y="600" font-size="20">Individual trials · each dot is labeled with its measured value</text>
+<text x="45" y="635" font-size="17">Time to first token (ms)</text>
+<text x="45" y="665" font-size="15">Batch 1</text>
+<text x="45" y="689" font-size="13">Trial 1</text>
+<circle cx="168.14" cy="685" r="3.5" fill="#637288"><title>Batch 1, trial 1: 4.23 ms</title></circle><text x="176.14" y="689" font-size="12" fill="#637288">4.23</text>
+<text x="45" y="729" font-size="13">Trial 2</text>
+<circle cx="171.63" cy="725" r="3.5" fill="#637288"><title>Batch 1, trial 2: 4.72 ms</title></circle><text x="179.63" y="729" font-size="12" fill="#637288">4.72</text>
+<text x="45" y="769" font-size="13">Trial 3</text>
+<circle cx="172.27" cy="765" r="3.5" fill="#637288"><title>Batch 1, trial 3: 4.81 ms</title></circle><text x="180.27" y="769" font-size="12" fill="#637288">4.81</text>
+<text x="45" y="809" font-size="13">Trial 4</text>
+<circle cx="171.70" cy="805" r="3.5" fill="#637288"><title>Batch 1, trial 4: 4.73 ms</title></circle><text x="179.70" y="809" font-size="12" fill="#637288">4.73</text>
+<text x="45" y="849" font-size="13">Trial 5</text>
+<circle cx="175.62" cy="845" r="3.5" fill="#637288"><title>Batch 1, trial 5: 5.28 ms</title></circle><text x="183.62" y="849" font-size="12" fill="#637288">5.28</text>
+<circle cx="186.24" cy="702" r="3.5" fill="#007765"><title>Batch 1, trial 1: 6.77 ms</title></circle><text x="194.24" y="706" font-size="12" fill="#007765">6.77</text>
+<circle cx="167.57" cy="742" r="3.5" fill="#007765"><title>Batch 1, trial 2: 4.15 ms</title></circle><text x="175.57" y="746" font-size="12" fill="#007765">4.15</text>
+<circle cx="170.49" cy="782" r="3.5" fill="#007765"><title>Batch 1, trial 3: 4.56 ms</title></circle><text x="178.49" y="786" font-size="12" fill="#007765">4.56</text>
+<circle cx="169.78" cy="822" r="3.5" fill="#007765"><title>Batch 1, trial 4: 4.46 ms</title></circle><text x="177.78" y="826" font-size="12" fill="#007765">4.46</text>
+<circle cx="167.85" cy="862" r="3.5" fill="#007765"><title>Batch 1, trial 5: 4.19 ms</title></circle><text x="175.85" y="866" font-size="12" fill="#007765">4.19</text>
+<text x="45" y="899" font-size="15">Batch 2</text>
+<text x="45" y="923" font-size="13">Trial 1</text>
+<circle cx="173.70" cy="919" r="3.5" fill="#637288"><title>Batch 2, trial 1: 5.01 ms</title></circle><text x="181.70" y="923" font-size="12" fill="#637288">5.01</text>
+<text x="45" y="963" font-size="13">Trial 2</text>
+<circle cx="178.61" cy="959" r="3.5" fill="#637288"><title>Batch 2, trial 2: 5.70 ms</title></circle><text x="186.61" y="963" font-size="12" fill="#637288">5.70</text>
+<text x="45" y="1003" font-size="13">Trial 3</text>
+<circle cx="201.41" cy="999" r="3.5" fill="#637288"><title>Batch 2, trial 3: 8.90 ms</title></circle><text x="209.41" y="1003" font-size="12" fill="#637288">8.90</text>
+<text x="45" y="1043" font-size="13">Trial 4</text>
+<circle cx="191.37" cy="1039" r="3.5" fill="#637288"><title>Batch 2, trial 4: 7.49 ms</title></circle><text x="199.37" y="1043" font-size="12" fill="#637288">7.49</text>
+<text x="45" y="1083" font-size="13">Trial 5</text>
+<circle cx="186.45" cy="1079" r="3.5" fill="#637288"><title>Batch 2, trial 5: 6.80 ms</title></circle><text x="194.45" y="1083" font-size="12" fill="#637288">6.80</text>
+<circle cx="173.62" cy="936" r="3.5" fill="#007765"><title>Batch 2, trial 1: 5.00 ms</title></circle><text x="181.62" y="940" font-size="12" fill="#007765">5.00</text>
+<circle cx="176.55" cy="976" r="3.5" fill="#007765"><title>Batch 2, trial 2: 5.41 ms</title></circle><text x="184.55" y="980" font-size="12" fill="#007765">5.41</text>
+<circle cx="176.26" cy="1016" r="3.5" fill="#007765"><title>Batch 2, trial 3: 5.37 ms</title></circle><text x="184.26" y="1020" font-size="12" fill="#007765">5.37</text>
+<circle cx="177.33" cy="1056" r="3.5" fill="#007765"><title>Batch 2, trial 4: 5.52 ms</title></circle><text x="185.33" y="1060" font-size="12" fill="#007765">5.52</text>
+<circle cx="176.26" cy="1096" r="3.5" fill="#007765"><title>Batch 2, trial 5: 5.37 ms</title></circle><text x="184.26" y="1100" font-size="12" fill="#007765">5.37</text>
+<text x="45" y="1133" font-size="15">Batch 4</text>
+<text x="45" y="1157" font-size="13">Trial 1</text>
+<circle cx="191.94" cy="1153" r="3.5" fill="#637288"><title>Batch 4, trial 1: 7.57 ms</title></circle><text x="199.94" y="1157" font-size="12" fill="#637288">7.57</text>
+<text x="45" y="1197" font-size="13">Trial 2</text>
+<circle cx="189.37" cy="1193" r="3.5" fill="#637288"><title>Batch 4, trial 2: 7.21 ms</title></circle><text x="197.37" y="1197" font-size="12" fill="#637288">7.21</text>
+<text x="45" y="1237" font-size="13">Trial 3</text>
+<circle cx="204.19" cy="1233" r="3.5" fill="#637288"><title>Batch 4, trial 3: 9.29 ms</title></circle><text x="212.19" y="1237" font-size="12" fill="#637288">9.29</text>
+<text x="45" y="1277" font-size="13">Trial 4</text>
+<circle cx="191.51" cy="1273" r="3.5" fill="#637288"><title>Batch 4, trial 4: 7.51 ms</title></circle><text x="199.51" y="1277" font-size="12" fill="#637288">7.51</text>
+<text x="45" y="1317" font-size="13">Trial 5</text>
+<circle cx="196.35" cy="1313" r="3.5" fill="#637288"><title>Batch 4, trial 5: 8.19 ms</title></circle><text x="204.35" y="1317" font-size="12" fill="#637288">8.19</text>
+<circle cx="191.94" cy="1170" r="3.5" fill="#007765"><title>Batch 4, trial 1: 7.57 ms</title></circle><text x="199.94" y="1174" font-size="12" fill="#007765">7.57</text>
+<circle cx="186.52" cy="1210" r="3.5" fill="#007765"><title>Batch 4, trial 2: 6.81 ms</title></circle><text x="194.52" y="1214" font-size="12" fill="#007765">6.81</text>
+<circle cx="190.94" cy="1250" r="3.5" fill="#007765"><title>Batch 4, trial 3: 7.43 ms</title></circle><text x="198.94" y="1254" font-size="12" fill="#007765">7.43</text>
+<circle cx="190.44" cy="1290" r="3.5" fill="#007765"><title>Batch 4, trial 4: 7.36 ms</title></circle><text x="198.44" y="1294" font-size="12" fill="#007765">7.36</text>
+<circle cx="207.18" cy="1330" r="3.5" fill="#007765"><title>Batch 4, trial 5: 9.71 ms</title></circle><text x="215.18" y="1334" font-size="12" fill="#007765">9.71</text>
+<text x="45" y="1367" font-size="15">Batch 8</text>
+<text x="45" y="1391" font-size="13">Trial 1</text>
+<circle cx="239.60" cy="1387" r="3.5" fill="#637288"><title>Batch 8, trial 1: 14.26 ms</title></circle><text x="247.60" y="1391" font-size="12" fill="#637288">14.26</text>
+<text x="45" y="1431" font-size="13">Trial 2</text>
+<circle cx="217.87" cy="1427" r="3.5" fill="#637288"><title>Batch 8, trial 2: 11.21 ms</title></circle><text x="225.87" y="1431" font-size="12" fill="#637288">11.21</text>
+<text x="45" y="1471" font-size="13">Trial 3</text>
+<circle cx="219.37" cy="1467" r="3.5" fill="#637288"><title>Batch 8, trial 3: 11.42 ms</title></circle><text x="227.37" y="1471" font-size="12" fill="#637288">11.42</text>
+<text x="45" y="1511" font-size="13">Trial 4</text>
+<circle cx="240.39" cy="1507" r="3.5" fill="#637288"><title>Batch 8, trial 4: 14.37 ms</title></circle><text x="248.39" y="1511" font-size="12" fill="#637288">14.37</text>
+<text x="45" y="1551" font-size="13">Trial 5</text>
+<circle cx="242.59" cy="1547" r="3.5" fill="#637288"><title>Batch 8, trial 5: 14.68 ms</title></circle><text x="250.59" y="1551" font-size="12" fill="#637288">14.68</text>
+<circle cx="216.73" cy="1404" r="3.5" fill="#007765"><title>Batch 8, trial 1: 11.05 ms</title></circle><text x="224.73" y="1408" font-size="12" fill="#007765">11.05</text>
+<circle cx="220.22" cy="1444" r="3.5" fill="#007765"><title>Batch 8, trial 2: 11.54 ms</title></circle><text x="228.22" y="1448" font-size="12" fill="#007765">11.54</text>
+<circle cx="220.72" cy="1484" r="3.5" fill="#007765"><title>Batch 8, trial 3: 11.61 ms</title></circle><text x="228.72" y="1488" font-size="12" fill="#007765">11.61</text>
+<circle cx="225.92" cy="1524" r="3.5" fill="#007765"><title>Batch 8, trial 4: 12.34 ms</title></circle><text x="233.92" y="1528" font-size="12" fill="#007765">12.34</text>
+<circle cx="234.62" cy="1564" r="3.5" fill="#007765"><title>Batch 8, trial 5: 13.56 ms</title></circle><text x="242.62" y="1568" font-size="12" fill="#007765">13.56</text>
+<text x="45" y="1601" font-size="15">Batch 16</text>
+<text x="45" y="1625" font-size="13">Trial 1</text>
+<circle cx="272.88" cy="1621" r="3.5" fill="#637288"><title>Batch 16, trial 1: 18.93 ms</title></circle><text x="280.88" y="1625" font-size="12" fill="#637288">18.93</text>
+<text x="45" y="1665" font-size="13">Trial 2</text>
+<circle cx="285.06" cy="1661" r="3.5" fill="#637288"><title>Batch 16, trial 2: 20.64 ms</title></circle><text x="293.06" y="1665" font-size="12" fill="#637288">20.64</text>
+<text x="45" y="1705" font-size="13">Trial 3</text>
+<circle cx="290.76" cy="1701" r="3.5" fill="#637288"><title>Batch 16, trial 3: 21.44 ms</title></circle><text x="298.76" y="1705" font-size="12" fill="#637288">21.44</text>
+<text x="45" y="1745" font-size="13">Trial 4</text>
+<circle cx="309.36" cy="1741" r="3.5" fill="#637288"><title>Batch 16, trial 4: 24.05 ms</title></circle><text x="317.36" y="1745" font-size="12" fill="#637288">24.05</text>
+<text x="45" y="1785" font-size="13">Trial 5</text>
+<circle cx="297.39" cy="1781" r="3.5" fill="#637288"><title>Batch 16, trial 5: 22.37 ms</title></circle><text x="305.39" y="1785" font-size="12" fill="#637288">22.37</text>
+<circle cx="317.19" cy="1638" r="3.5" fill="#007765"><title>Batch 16, trial 1: 25.15 ms</title></circle><text x="325.19" y="1642" font-size="12" fill="#007765">25.15</text>
+<circle cx="275.94" cy="1678" r="3.5" fill="#007765"><title>Batch 16, trial 2: 19.36 ms</title></circle><text x="283.94" y="1682" font-size="12" fill="#007765">19.36</text>
+<circle cx="282.85" cy="1718" r="3.5" fill="#007765"><title>Batch 16, trial 3: 20.33 ms</title></circle><text x="290.85" y="1722" font-size="12" fill="#007765">20.33</text>
+<circle cx="281.07" cy="1758" r="3.5" fill="#007765"><title>Batch 16, trial 4: 20.08 ms</title></circle><text x="289.07" y="1762" font-size="12" fill="#007765">20.08</text>
+<circle cx="277.37" cy="1798" r="3.5" fill="#007765"><title>Batch 16, trial 5: 19.56 ms</title></circle><text x="285.37" y="1802" font-size="12" fill="#007765">19.56</text>
+<text x="45" y="1835" font-size="15">Batch 32</text>
+<text x="45" y="1859" font-size="13">Trial 1</text>
+<circle cx="359.37" cy="1855" r="3.5" fill="#637288"><title>Batch 32, trial 1: 31.07 ms</title></circle><text x="367.37" y="1859" font-size="12" fill="#637288">31.07</text>
+<text x="45" y="1899" font-size="13">Trial 2</text>
+<circle cx="345.91" cy="1895" r="3.5" fill="#637288"><title>Batch 32, trial 2: 29.18 ms</title></circle><text x="353.91" y="1899" font-size="12" fill="#637288">29.18</text>
+<text x="45" y="1939" font-size="13">Trial 3</text>
+<circle cx="379.68" cy="1935" r="3.5" fill="#637288"><title>Batch 32, trial 3: 33.92 ms</title></circle><text x="387.68" y="1939" font-size="12" fill="#637288">33.92</text>
+<text x="45" y="1979" font-size="13">Trial 4</text>
+<circle cx="395.21" cy="1975" r="3.5" fill="#637288"><title>Batch 32, trial 4: 36.10 ms</title></circle><text x="403.21" y="1979" font-size="12" fill="#637288">36.10</text>
+<text x="45" y="2019" font-size="13">Trial 5</text>
+<circle cx="401.41" cy="2015" r="3.5" fill="#637288"><title>Batch 32, trial 5: 36.97 ms</title></circle><text x="409.41" y="2019" font-size="12" fill="#637288">36.97</text>
+<circle cx="370.70" cy="1872" r="3.5" fill="#007765"><title>Batch 32, trial 1: 32.66 ms</title></circle><text x="378.70" y="1876" font-size="12" fill="#007765">32.66</text>
+<circle cx="400.91" cy="1912" r="3.5" fill="#007765"><title>Batch 32, trial 2: 36.90 ms</title></circle><text x="408.91" y="1916" font-size="12" fill="#007765">36.90</text>
+<circle cx="363.65" cy="1952" r="3.5" fill="#007765"><title>Batch 32, trial 3: 31.67 ms</title></circle><text x="371.65" y="1956" font-size="12" fill="#007765">31.67</text>
+<circle cx="397.92" cy="1992" r="3.5" fill="#007765"><title>Batch 32, trial 4: 36.48 ms</title></circle><text x="405.92" y="1996" font-size="12" fill="#007765">36.48</text>
+<circle cx="404.40" cy="2032" r="3.5" fill="#007765"><title>Batch 32, trial 5: 37.39 ms</title></circle><text x="412.40" y="2036" font-size="12" fill="#007765">37.39</text>
+<text x="555" y="635" font-size="17">Aggregate throughput (tokens/s)</text>
+<text x="555" y="665" font-size="15">Batch 1</text>
+<text x="555" y="689" font-size="13">Trial 1</text>
+<circle cx="685.89" cy="685" r="3.5" fill="#637288"><title>Batch 1, trial 1: 199.40 tokens/s</title></circle><text x="693.89" y="689" font-size="12" fill="#637288">199.40</text>
+<text x="555" y="729" font-size="13">Trial 2</text>
+<circle cx="673.88" cy="725" r="3.5" fill="#637288"><title>Batch 1, trial 2: 136.20 tokens/s</title></circle><text x="681.88" y="729" font-size="12" fill="#637288">136.20</text>
+<text x="555" y="769" font-size="13">Trial 3</text>
+<circle cx="671.85" cy="765" r="3.5" fill="#637288"><title>Batch 1, trial 3: 125.50 tokens/s</title></circle><text x="679.85" y="769" font-size="12" fill="#637288">125.50</text>
+<text x="555" y="809" font-size="13">Trial 4</text>
+<circle cx="673.29" cy="805" r="3.5" fill="#637288"><title>Batch 1, trial 4: 133.10 tokens/s</title></circle><text x="681.29" y="809" font-size="12" fill="#637288">133.10</text>
+<text x="555" y="849" font-size="13">Trial 5</text>
+<circle cx="671.52" cy="845" r="3.5" fill="#637288"><title>Batch 1, trial 5: 123.80 tokens/s</title></circle><text x="679.52" y="849" font-size="12" fill="#637288">123.80</text>
+<circle cx="722.96" cy="702" r="3.5" fill="#007765"><title>Batch 1, trial 1: 394.54 tokens/s</title></circle><text x="730.96" y="706" font-size="12" fill="#007765">394.54</text>
+<circle cx="719.13" cy="742" r="3.5" fill="#007765"><title>Batch 1, trial 2: 374.38 tokens/s</title></circle><text x="727.13" y="746" font-size="12" fill="#007765">374.38</text>
+<circle cx="722.60" cy="782" r="3.5" fill="#007765"><title>Batch 1, trial 3: 392.65 tokens/s</title></circle><text x="730.60" y="786" font-size="12" fill="#007765">392.65</text>
+<circle cx="718.95" cy="822" r="3.5" fill="#007765"><title>Batch 1, trial 4: 373.41 tokens/s</title></circle><text x="726.95" y="826" font-size="12" fill="#007765">373.41</text>
+<circle cx="718.85" cy="862" r="3.5" fill="#007765"><title>Batch 1, trial 5: 372.89 tokens/s</title></circle><text x="726.85" y="866" font-size="12" fill="#007765">372.89</text>
+<text x="555" y="899" font-size="15">Batch 2</text>
+<text x="555" y="923" font-size="13">Trial 1</text>
+<circle cx="681.52" cy="919" r="3.5" fill="#637288"><title>Batch 2, trial 1: 176.40 tokens/s</title></circle><text x="689.52" y="923" font-size="12" fill="#637288">176.40</text>
+<text x="555" y="963" font-size="13">Trial 2</text>
+<circle cx="672.57" cy="959" r="3.5" fill="#637288"><title>Batch 2, trial 2: 129.30 tokens/s</title></circle><text x="680.57" y="963" font-size="12" fill="#637288">129.30</text>
+<text x="555" y="1003" font-size="13">Trial 3</text>
+<circle cx="678.36" cy="999" r="3.5" fill="#637288"><title>Batch 2, trial 3: 159.80 tokens/s</title></circle><text x="686.36" y="1003" font-size="12" fill="#637288">159.80</text>
+<text x="555" y="1043" font-size="13">Trial 4</text>
+<circle cx="676.44" cy="1039" r="3.5" fill="#637288"><title>Batch 2, trial 4: 149.70 tokens/s</title></circle><text x="684.44" y="1043" font-size="12" fill="#637288">149.70</text>
+<text x="555" y="1083" font-size="13">Trial 5</text>
+<circle cx="674.07" cy="1079" r="3.5" fill="#637288"><title>Batch 2, trial 5: 137.20 tokens/s</title></circle><text x="682.07" y="1083" font-size="12" fill="#637288">137.20</text>
+<circle cx="715.08" cy="936" r="3.5" fill="#007765"><title>Batch 2, trial 1: 353.05 tokens/s</title></circle><text x="723.08" y="940" font-size="12" fill="#007765">353.05</text>
+<circle cx="699.67" cy="976" r="3.5" fill="#007765"><title>Batch 2, trial 2: 271.94 tokens/s</title></circle><text x="707.67" y="980" font-size="12" fill="#007765">271.94</text>
+<circle cx="714.20" cy="1016" r="3.5" fill="#007765"><title>Batch 2, trial 3: 348.40 tokens/s</title></circle><text x="722.20" y="1020" font-size="12" fill="#007765">348.40</text>
+<circle cx="722.26" cy="1056" r="3.5" fill="#007765"><title>Batch 2, trial 4: 390.84 tokens/s</title></circle><text x="730.26" y="1060" font-size="12" fill="#007765">390.84</text>
+<circle cx="710.70" cy="1096" r="3.5" fill="#007765"><title>Batch 2, trial 5: 329.98 tokens/s</title></circle><text x="718.70" y="1100" font-size="12" fill="#007765">329.98</text>
+<text x="555" y="1133" font-size="15">Batch 4</text>
+<text x="555" y="1157" font-size="13">Trial 1</text>
+<circle cx="692.12" cy="1153" r="3.5" fill="#637288"><title>Batch 4, trial 1: 232.20 tokens/s</title></circle><text x="700.12" y="1157" font-size="12" fill="#637288">232.20</text>
+<text x="555" y="1197" font-size="13">Trial 2</text>
+<circle cx="677.32" cy="1193" r="3.5" fill="#637288"><title>Batch 4, trial 2: 154.30 tokens/s</title></circle><text x="685.32" y="1197" font-size="12" fill="#637288">154.30</text>
+<text x="555" y="1237" font-size="13">Trial 3</text>
+<circle cx="683.19" cy="1233" r="3.5" fill="#637288"><title>Batch 4, trial 3: 185.20 tokens/s</title></circle><text x="691.19" y="1237" font-size="12" fill="#637288">185.20</text>
+<text x="555" y="1277" font-size="13">Trial 4</text>
+<circle cx="684.20" cy="1273" r="3.5" fill="#637288"><title>Batch 4, trial 4: 190.50 tokens/s</title></circle><text x="692.20" y="1277" font-size="12" fill="#637288">190.50</text>
+<text x="555" y="1317" font-size="13">Trial 5</text>
+<circle cx="683.53" cy="1313" r="3.5" fill="#637288"><title>Batch 4, trial 5: 187.00 tokens/s</title></circle><text x="691.53" y="1317" font-size="12" fill="#637288">187.00</text>
+<circle cx="759.79" cy="1170" r="3.5" fill="#007765"><title>Batch 4, trial 1: 588.35 tokens/s</title></circle><text x="767.79" y="1174" font-size="12" fill="#007765">588.35</text>
+<circle cx="725.08" cy="1210" r="3.5" fill="#007765"><title>Batch 4, trial 2: 405.70 tokens/s</title></circle><text x="733.08" y="1214" font-size="12" fill="#007765">405.70</text>
+<circle cx="731.64" cy="1250" r="3.5" fill="#007765"><title>Batch 4, trial 3: 440.20 tokens/s</title></circle><text x="739.64" y="1254" font-size="12" fill="#007765">440.20</text>
+<circle cx="754.89" cy="1290" r="3.5" fill="#007765"><title>Batch 4, trial 4: 562.57 tokens/s</title></circle><text x="762.89" y="1294" font-size="12" fill="#007765">562.57</text>
+<circle cx="757.91" cy="1330" r="3.5" fill="#007765"><title>Batch 4, trial 5: 578.47 tokens/s</title></circle><text x="765.91" y="1334" font-size="12" fill="#007765">578.47</text>
+<text x="555" y="1367" font-size="15">Batch 8</text>
+<text x="555" y="1391" font-size="13">Trial 1</text>
+<circle cx="685.92" cy="1387" r="3.5" fill="#637288"><title>Batch 8, trial 1: 199.60 tokens/s</title></circle><text x="693.92" y="1391" font-size="12" fill="#637288">199.60</text>
+<text x="555" y="1431" font-size="13">Trial 2</text>
+<circle cx="685.85" cy="1427" r="3.5" fill="#637288"><title>Batch 8, trial 2: 199.20 tokens/s</title></circle><text x="693.85" y="1431" font-size="12" fill="#637288">199.20</text>
+<text x="555" y="1471" font-size="13">Trial 3</text>
+<circle cx="687.31" cy="1467" r="3.5" fill="#637288"><title>Batch 8, trial 3: 206.90 tokens/s</title></circle><text x="695.31" y="1471" font-size="12" fill="#637288">206.90</text>
+<text x="555" y="1511" font-size="13">Trial 4</text>
+<circle cx="678.38" cy="1507" r="3.5" fill="#637288"><title>Batch 8, trial 4: 159.90 tokens/s</title></circle><text x="686.38" y="1511" font-size="12" fill="#637288">159.90</text>
+<text x="555" y="1551" font-size="13">Trial 5</text>
+<circle cx="683.05" cy="1547" r="3.5" fill="#637288"><title>Batch 8, trial 5: 184.50 tokens/s</title></circle><text x="691.05" y="1551" font-size="12" fill="#637288">184.50</text>
+<circle cx="790.56" cy="1404" r="3.5" fill="#007765"><title>Batch 8, trial 1: 750.29 tokens/s</title></circle><text x="798.56" y="1408" font-size="12" fill="#007765">750.29</text>
+<circle cx="780.16" cy="1444" r="3.5" fill="#007765"><title>Batch 8, trial 2: 695.57 tokens/s</title></circle><text x="788.16" y="1448" font-size="12" fill="#007765">695.57</text>
+<circle cx="804.00" cy="1484" r="3.5" fill="#007765"><title>Batch 8, trial 3: 821.07 tokens/s</title></circle><text x="812.00" y="1488" font-size="12" fill="#007765">821.07</text>
+<circle cx="769.27" cy="1524" r="3.5" fill="#007765"><title>Batch 8, trial 4: 638.26 tokens/s</title></circle><text x="777.27" y="1528" font-size="12" fill="#007765">638.26</text>
+<circle cx="798.19" cy="1564" r="3.5" fill="#007765"><title>Batch 8, trial 5: 790.47 tokens/s</title></circle><text x="806.19" y="1568" font-size="12" fill="#007765">790.47</text>
+<text x="555" y="1601" font-size="15">Batch 16</text>
+<text x="555" y="1625" font-size="13">Trial 1</text>
+<circle cx="695.96" cy="1621" r="3.5" fill="#637288"><title>Batch 16, trial 1: 252.40 tokens/s</title></circle><text x="703.96" y="1625" font-size="12" fill="#637288">252.40</text>
+<text x="555" y="1665" font-size="13">Trial 2</text>
+<circle cx="690.96" cy="1661" r="3.5" fill="#637288"><title>Batch 16, trial 2: 226.10 tokens/s</title></circle><text x="698.96" y="1665" font-size="12" fill="#637288">226.10</text>
+<text x="555" y="1705" font-size="13">Trial 3</text>
+<circle cx="681.29" cy="1701" r="3.5" fill="#637288"><title>Batch 16, trial 3: 175.20 tokens/s</title></circle><text x="689.29" y="1705" font-size="12" fill="#637288">175.20</text>
+<text x="555" y="1745" font-size="13">Trial 4</text>
+<circle cx="681.63" cy="1741" r="3.5" fill="#637288"><title>Batch 16, trial 4: 177.00 tokens/s</title></circle><text x="689.63" y="1745" font-size="12" fill="#637288">177.00</text>
+<text x="555" y="1785" font-size="13">Trial 5</text>
+<circle cx="682.56" cy="1781" r="3.5" fill="#637288"><title>Batch 16, trial 5: 181.90 tokens/s</title></circle><text x="690.56" y="1785" font-size="12" fill="#637288">181.90</text>
+<circle cx="878.40" cy="1638" r="3.5" fill="#007765"><title>Batch 16, trial 1: 1212.61 tokens/s</title></circle><text x="886.40" y="1642" font-size="12" fill="#007765">1212.61</text>
+<circle cx="851.75" cy="1678" r="3.5" fill="#007765"><title>Batch 16, trial 2: 1072.38 tokens/s</title></circle><text x="859.75" y="1682" font-size="12" fill="#007765">1072.38</text>
+<circle cx="841.33" cy="1718" r="3.5" fill="#007765"><title>Batch 16, trial 3: 1017.51 tokens/s</title></circle><text x="849.33" y="1722" font-size="12" fill="#007765">1017.51</text>
+<circle cx="836.37" cy="1758" r="3.5" fill="#007765"><title>Batch 16, trial 4: 991.42 tokens/s</title></circle><text x="844.37" y="1762" font-size="12" fill="#007765">991.42</text>
+<circle cx="843.12" cy="1798" r="3.5" fill="#007765"><title>Batch 16, trial 5: 1026.94 tokens/s</title></circle><text x="851.12" y="1802" font-size="12" fill="#007765">1026.94</text>
+<text x="555" y="1835" font-size="15">Batch 32</text>
+<text x="555" y="1859" font-size="13">Trial 1</text>
+<circle cx="685.62" cy="1855" r="3.5" fill="#637288"><title>Batch 32, trial 1: 198.00 tokens/s</title></circle><text x="693.62" y="1859" font-size="12" fill="#637288">198.00</text>
+<text x="555" y="1899" font-size="13">Trial 2</text>
+<circle cx="692.52" cy="1895" r="3.5" fill="#637288"><title>Batch 32, trial 2: 234.30 tokens/s</title></circle><text x="700.52" y="1899" font-size="12" fill="#637288">234.30</text>
+<text x="555" y="1939" font-size="13">Trial 3</text>
+<circle cx="686.86" cy="1935" r="3.5" fill="#637288"><title>Batch 32, trial 3: 204.50 tokens/s</title></circle><text x="694.86" y="1939" font-size="12" fill="#637288">204.50</text>
+<text x="555" y="1979" font-size="13">Trial 4</text>
+<circle cx="681.06" cy="1975" r="3.5" fill="#637288"><title>Batch 32, trial 4: 174.00 tokens/s</title></circle><text x="689.06" y="1979" font-size="12" fill="#637288">174.00</text>
+<text x="555" y="2019" font-size="13">Trial 5</text>
+<circle cx="688.17" cy="2015" r="3.5" fill="#637288"><title>Batch 32, trial 5: 211.40 tokens/s</title></circle><text x="696.17" y="2019" font-size="12" fill="#637288">211.40</text>
+<circle cx="858.49" cy="1872" r="3.5" fill="#007765"><title>Batch 32, trial 1: 1107.86 tokens/s</title></circle><text x="866.49" y="1876" font-size="12" fill="#007765">1107.86</text>
+<circle cx="901.22" cy="1912" r="3.5" fill="#007765"><title>Batch 32, trial 2: 1332.74 tokens/s</title></circle><text x="909.22" y="1916" font-size="12" fill="#007765">1332.74</text>
+<circle cx="896.53" cy="1952" r="3.5" fill="#007765"><title>Batch 32, trial 3: 1308.05 tokens/s</title></circle><text x="904.53" y="1956" font-size="12" fill="#007765">1308.05</text>
+<circle cx="843.20" cy="1992" r="3.5" fill="#007765"><title>Batch 32, trial 4: 1027.38 tokens/s</title></circle><text x="851.20" y="1996" font-size="12" fill="#007765">1027.38</text>
+<circle cx="907.82" cy="2032" r="3.5" fill="#007765"><title>Batch 32, trial 5: 1367.45 tokens/s</title></circle><text x="915.82" y="2036" font-size="12" fill="#007765">1367.45</text>
+</g></svg>

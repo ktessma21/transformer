@@ -48,7 +48,7 @@ def prefill(model, input_ids, context_length, temp, p_val, finished, past_kv, me
     first_step_started = perf_counter()
     prompt = input_ids[:, -context_length:]
     logits = model(prompt, past_kv)[:, -1, :]
-    pred = top_p(softmax(logits, dim=-1, T=temp), p_val)
+    pred = top_p(softmax(logits, dim=-1, T=0.00001), p_val)
     pred = pred.masked_fill(finished, stop_token_id)
     finished |= pred.eq(stop_token_id)
     input_ids = torch.cat([input_ids, pred[:, None]], dim=1)
@@ -65,7 +65,7 @@ def decode(model, input_ids, context_length, temp, p_val, finished, steps, past_
         step_started = perf_counter()
         prompt = input_ids[:, -1:]
         logits = model(prompt, past_kv)[:, -1, :]
-        pred = top_p(softmax(logits, dim=-1, T=temp), p_val)
+        pred = top_p(softmax(logits, dim=-1, T=0.00001), p_val)
         pred = pred.masked_fill(finished, stop_token_id)
         finished |= pred.eq(stop_token_id)
         input_ids = torch.cat([input_ids, pred[:, None]], dim=1)

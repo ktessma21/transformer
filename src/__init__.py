@@ -5,7 +5,8 @@ from .Embeddings import Embedding
 from .SwiGLU import SwiGLU
 from .rmsnorm import RMSNorm
 from .rope import Rope
-from .bpe import Tokenizer, train_bpe
+from .Tokenizer import Tokenizer
+from .bpe import train_bpe
 from .softmax import softmax
 from .attention import attention
 from .multihead import MultiHeadAttention

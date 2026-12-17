@@ -12,7 +12,7 @@ import pickle
 import sys
 from time import perf_counter
 
-from src.bpe import Tokenizer
+from src.Tokenizer import Tokenizer
 
 
 DATA = Path(__file__).resolve().parents[1] / "data"

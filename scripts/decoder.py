@@ -6,7 +6,7 @@ import pickle
 from pathlib import Path
 from time import perf_counter
 
-from src.bpe import Tokenizer
+from src.Tokenizer import Tokenizer
 from src import Transformer_LM
 from src.softmax import softmax
 from src.data import load_checkpoint

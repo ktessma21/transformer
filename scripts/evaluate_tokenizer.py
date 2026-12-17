@@ -5,7 +5,7 @@ import pickle
 from pathlib import Path
 import struct
 
-from src.bpe import Tokenizer
+from src.Tokenizer import Tokenizer
 
 
 DATA = Path(__file__).resolve().parents[1] / "data"

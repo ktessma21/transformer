@@ -8,6 +8,9 @@ from .config import PAT
 
 
 
+#############################################################
+# 1. Select the most frequent adjacent pair
+#############################################################   
 def find_max_pair_token(pair_to_frequencies):
     return max(
         pair_to_frequencies,
@@ -15,6 +18,10 @@ def find_max_pair_token(pair_to_frequencies):
         default=None,
     )
 
+#############################################################
+# 2. Remove affected sequences and subtract their pair counts
+#############################################################
+# Example: Removing both copies of (b"a", b"a", b"a") subtracts all four matches.
 def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_sequences):
 
     for sequence, freq in affected_sequences.items():
@@ -31,6 +38,10 @@ def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_seque
 
         del sequences[sequence]
 
+#############################################################
+# 3. Merge matching neighbors and count the resulting sequences
+#############################################################
+# Example: Merging left to right turns (b"a", b"a", b"a") into (b"aa", b"a"), still counted twice.
 def build_new(merged_pair, affected_sequences, sequences):
     new_sequences = Counter()
 
@@ -55,6 +66,10 @@ def build_new(merged_pair, affected_sequences, sequences):
     return new_sequences
 
 
+#############################################################
+# 4. Index adjacent pairs in the replacement sequences
+#############################################################
+# Example: The two replacement sequences contribute 2 to the frequency of (b"aa", b"a").
 def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies):
     for sequence, freq in new_sequences.items():
         for pair in zip(sequence, sequence[1:]):
@@ -64,6 +79,10 @@ def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies):
             
     
             
+#############################################################
+# 5. Update the sequence and pair counts for one merge
+#############################################################
+# Example: After this merge, the pair counts change from {(b"a", b"a"): 4} to {(b"aa", b"a"): 2}.
 # remove old, build new and add new  
 def update_pair_state(
     merged_pair, sequences, pair_to_sequences, pair_to_frequencies
@@ -88,41 +107,15 @@ def update_pair_state(
         new_sequences, pair_to_sequences, pair_to_frequencies
     )
 
-def train_bpe_merges(sequences, vocab, vocab_size, pair_to_sequences, pair_to_frequencies):
-    """Add BPE merges to an initialized vocabulary until it reaches vocab_size."""
-    merged_tokens = []
-    finding_seconds = 0.0
-    merging_seconds = 0.0
-    training_start = perf_counter()
-
-    while len(vocab) < vocab_size:
-        start = perf_counter()
-        pair = find_max_pair_token(pair_to_frequencies)
-        finding_seconds += perf_counter() - start
-        if pair is None:
-            break
-
-        start = perf_counter()
-        merged_tokens.append(pair)
-        vocab[pair[0] + pair[1]] = len(vocab)
-        update_pair_state(pair, sequences, pair_to_sequences, pair_to_frequencies)
-        merging_seconds += perf_counter() - start
-
-    total_seconds = perf_counter() - training_start
-    print(f"Merges performed: {len(merged_tokens):,}")
-    print(f"Finding pairs:    {finding_seconds:.3f} seconds")
-    print(f"Applying merges:  {merging_seconds:.3f} seconds")
-    print(f"Total merge loop: {total_seconds:.3f} seconds")
-
-    return vocab, merged_tokens
-
-
 def train_bpe(
     input_path: str | os.PathLike,
     vocab_size: int,
     special_tokens: list[str] | None = None,
 ) -> tuple[dict[int, bytes], list[tuple[bytes, bytes]]]:
 
+    #############################################################
+    # 1. Read the training corpus
+    #############################################################
     path = Path(input_path)
 
     if path.is_file():
@@ -130,6 +123,9 @@ def train_bpe(
     else:
         raise FileNotFoundError(f"File not found: {path}")
 
+    #############################################################
+    # 2. Split the corpus at special tokens
+    #############################################################
     special_tokens = sorted(special_tokens or [], key=len, reverse=True)
 
     if special_tokens:
@@ -140,6 +136,9 @@ def train_bpe(
     else:
         pieces = [corpus]
 
+    #############################################################
+    # 3. Count pretokens and convert them to byte sequences
+    #############################################################
     pretoken_counts = Counter()
     for piece in pieces:
         pretoken_counts.update(re.findall(PAT, piece))
@@ -152,10 +151,16 @@ def train_bpe(
         }
     )
 
+    #############################################################
+    # 4. Initialize the byte vocabulary and add special tokens
+    #############################################################
     vocab = {bytes([byte]): byte for byte in range(256)}
     for token in special_tokens:
         vocab[token.encode("utf-8")] = len(vocab)
 
+    #############################################################
+    # 5. Index adjacent pairs and count their occurrences
+    #############################################################
     # create two mapping. 
     # 1. adjacent pair to sequences that contain them. 
     # 2. adjacent pair to their frequencies. 
@@ -168,9 +173,36 @@ def train_bpe(
             pair_to_sequences[pair].add(tokens)
             pair_to_frequencies[pair] += freq
 
-    vocab, merges = train_bpe_merges(
-        sequences, vocab, vocab_size, pair_to_sequences, pair_to_frequencies
-    )
+    #############################################################
+    # 6. Learn merges by repeatedly combining the most frequent pair
+    #############################################################
+    merges = []
+    finding_seconds = 0.0
+    merging_seconds = 0.0
+    training_start = perf_counter()
+
+    while len(vocab) < vocab_size:
+        start = perf_counter()
+        pair = find_max_pair_token(pair_to_frequencies)
+        finding_seconds += perf_counter() - start
+        if pair is None:
+            break
+
+        start = perf_counter()
+        merges.append(pair)
+        vocab[pair[0] + pair[1]] = len(vocab)
+        update_pair_state(pair, sequences, pair_to_sequences, pair_to_frequencies)
+        merging_seconds += perf_counter() - start
+
+    #############################################################
+    # 7. Report merge timings and return the vocabulary and merges
+    #############################################################
+    total_seconds = perf_counter() - training_start
+    print(f"Merges performed: {len(merges):,}")
+    print(f"Finding pairs:    {finding_seconds:.3f} seconds")
+    print(f"Applying merges:  {merging_seconds:.3f} seconds")
+    print(f"Total merge loop: {total_seconds:.3f} seconds")
+
     return {token_id: token for token, token_id in vocab.items()}, merges
 
 

@@ -65,7 +65,7 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
 
 def main():
-    prompt = "I am so sorry I don't want this to happen to you."
+    prompt = "Why is the sky blue? Explain in two sentences."
     run_llm(prompt)
 
 

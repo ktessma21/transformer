@@ -166,11 +166,9 @@ def train_bpe(
     cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
     num_workers = min(cpu_count() or 1, len(pieces))
 
-    # we want to use round-robin here because this would balance the distribution of work 
-    # given from our analysis that there is 2 to 5,000 chars in the pieces. 
-    # Min: 2 | Max: 5,499
-
-    chunks = [pieces[i::num_workers] for i in range(num_workers)]
+    # batch parallel pretokenization. 
+    chunk_size = (len(pieces) + num_workers - 1) // num_workers
+    chunks = [pieces[i : i + chunk_size] for i in range(0, len(pieces), chunk_size)]
     with Pool(processes=num_workers) as pool:
         pretoken_counts = Counter()
         for counts in pool.map(count_chunk, chunks):

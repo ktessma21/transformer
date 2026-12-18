@@ -107,6 +107,9 @@ def update_pair_state(
         new_sequences, pair_to_sequences, pair_to_frequencies
     )
 
+def count_piece(text):
+    return re.findall(PAT, text)
+
 def train_bpe(
     input_path: str | os.PathLike,
     vocab_size: int,
@@ -116,16 +119,21 @@ def train_bpe(
     #############################################################
     # 1. Read the training corpus
     #############################################################
+    start = perf_counter()
     path = Path(input_path)
 
     if path.is_file():
         corpus = path.read_text(encoding="utf-8")
     else:
         raise FileNotFoundError(f"File not found: {path}")
+    
+    reading_time = perf_counter() - start
+    print(f"Reading time:  {reading_time:.3f} seconds")
 
     #############################################################
     # 2. Split the corpus at special tokens
     #############################################################
+    step_start = perf_counter()
     special_tokens = sorted(special_tokens or [], key=len, reverse=True)
 
     if special_tokens:
@@ -136,13 +144,31 @@ def train_bpe(
     else:
         pieces = [corpus]
 
+    split_time = perf_counter() - step_start
+    print(f"Split time:  {split_time:.3f} seconds")
+
     #############################################################
     # 3. Count pretokens and convert them to byte sequences
     #############################################################
+    step_start = perf_counter()
+
+    # parallel processing causes high startup and IPC overhead. overhead is larger for smaller chunks.
+    # For small files, this is not worth it. 
+
+    # from multiprocessing import Pool
+    
+    # # cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
+    # # num_workers = min(cpu_count() or 1, len(pieces))
+
+    # with Pool(processes=10) as pool:
+    #     pretoken_counts = Counter()
+    #     for counts in pool.map(count_piece, pieces, chunksize=10):
+    #         pretoken_counts.update(counts)
+
     pretoken_counts = Counter()
     for piece in pieces:
         pretoken_counts.update(re.findall(PAT, piece))
-
+  
     sequences = Counter(
         {
             tuple(bytes([byte]) for byte in text.encode("utf-8")): count 
@@ -151,12 +177,21 @@ def train_bpe(
         }
     )
 
+    counting_time = perf_counter() - step_start
+    print(f"counting time:  {counting_time:.3f} seconds")
+
     #############################################################
     # 4. Initialize the byte vocabulary and add special tokens
     #############################################################
+    step_start = perf_counter()
     vocab = {bytes([byte]): byte for byte in range(256)}
-    for token in special_tokens:
-        vocab[token.encode("utf-8")] = len(vocab)
+    vocab.update({
+        token.encode("utf-8"): idx 
+        for idx, token in enumerate(special_tokens, start=256)
+    })
+    # special_tokens must not contain duplicates to keep the ID contingous.
+    init_vocab_time = perf_counter() - step_start
+    print(f"init_vocab_time:  {init_vocab_time:.3f} seconds")
 
     #############################################################
     # 5. Index adjacent pairs and count their occurrences
@@ -164,6 +199,7 @@ def train_bpe(
     # create two mapping. 
     # 1. adjacent pair to sequences that contain them. 
     # 2. adjacent pair to their frequencies. 
+    step_start = perf_counter()
 
     pair_to_sequences = defaultdict(set)
     pair_to_frequencies = defaultdict(int)
@@ -172,6 +208,9 @@ def train_bpe(
         for pair in zip(tokens, tokens[1:]):
             pair_to_sequences[pair].add(tokens)
             pair_to_frequencies[pair] += freq
+
+    pair_to_seq_time = perf_counter() - step_start
+    print(f"pair_to_seq_time:  {pair_to_seq_time:.3f} seconds")
 
     #############################################################
     # 6. Learn merges by repeatedly combining the most frequent pair
@@ -198,7 +237,6 @@ def train_bpe(
     # 7. Report merge timings and return the vocabulary and merges
     #############################################################
     total_seconds = perf_counter() - training_start
-    print(f"Merges performed: {len(merges):,}")
     print(f"Finding pairs:    {finding_seconds:.3f} seconds")
     print(f"Applying merges:  {merging_seconds:.3f} seconds")
     print(f"Total merge loop: {total_seconds:.3f} seconds")

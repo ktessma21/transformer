@@ -7,3 +7,4 @@
 
 How to run test cases:
 .venv/bin/python -m pytest tests/...py 
+During testing or running any code if it takes more than 2 minutes cancel the process and check if there is a more efficient way to do it. 

@@ -3,26 +3,38 @@ import regex as re
 from pathlib import Path
 from time import perf_counter
 import os
+import heapq
 
 from .config import PAT
 
 
 
+# lightweight wrapper around a tuple of bytes for use in a max-heap, 
+# such that (freq, pair) is prioritized: frequency first, and then reverse lexicographical order for ties.
+class _ReversePair:
+    __slots__ = ("pair",)
+    
+    def __init__(self, pair : tuple[bytes, bytes]):
+        self.pair = pair 
+
+    def __lt__(self, other : "_ReversePair") -> bool:
+        return self.pair > other.pair
+
 #############################################################
 # 1. Select the most frequent adjacent pair
 #############################################################   
-def find_max_pair_token(pair_to_frequencies):
-    return max(
-        pair_to_frequencies,
-        key=lambda pair: (pair_to_frequencies[pair], pair), # first frequency, then lexographical ordering
-        default=None,
-    )
+def find_max_pair_token(max_heap : list):
+    if len(max_heap) == 0:
+        return None, 0
+
+    freq, obj = heapq.heappop(max_heap)
+    return obj.pair, -freq
 
 #############################################################
 # 2. Remove affected sequences and subtract their pair counts
 #############################################################
 # Example: Removing both copies of (b"a", b"a", b"a") subtracts all four matches.
-def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_sequences):
+def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_sequences, max_heap):
 
     for sequence, freq in affected_sequences.items():
 
@@ -30,8 +42,18 @@ def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_seque
             pair_to_frequencies[pair] -= freq
             pair_to_sequences[pair].discard(sequence)
 
+           
             if pair_to_frequencies[pair] == 0:
                 del pair_to_frequencies[pair]
+                # pop from heap if possible 
+                if max_heap[0][1].pair == pair:
+                    heapq.heappop(max_heap)
+            else:
+                # update heap if the pair is at the top. 
+                if max_heap[0][1].pair == pair:
+                    heapq.heapreplace(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
+                else:
+                    heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
 
             if not pair_to_sequences[pair]:
                 del pair_to_sequences[pair]
@@ -70,11 +92,16 @@ def build_new(merged_pair, affected_sequences, sequences):
 # 4. Index adjacent pairs in the replacement sequences
 #############################################################
 # Example: The two replacement sequences contribute 2 to the frequency of (b"aa", b"a").
-def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies):
+def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies, max_heap):
     for sequence, freq in new_sequences.items():
         for pair in zip(sequence, sequence[1:]):
             pair_to_sequences[pair].add(sequence)
             pair_to_frequencies[pair] += freq
+            
+            if pair == max_heap[0][1].pair:
+                heapq.heapreplace(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
+            else:
+                heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
 
             
     
@@ -85,7 +112,7 @@ def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies):
 # Example: After this merge, the pair counts change from {(b"a", b"a"): 4} to {(b"aa", b"a"): 2}.
 # remove old, build new and add new  
 def update_pair_state(
-    merged_pair, sequences, pair_to_sequences, pair_to_frequencies
+    merged_pair, sequences, pair_to_sequences, pair_to_frequencies, max_heap
 ):
     affected_sequences = {
         sequence: sequences[sequence]
@@ -94,7 +121,7 @@ def update_pair_state(
 
     # 1. Remove old sequences and their pair contributions.
     remove_old(
-       sequences, pair_to_sequences, pair_to_frequencies, affected_sequences
+       sequences, pair_to_sequences, pair_to_frequencies, affected_sequences, max_heap
     )
 
     # 2. Build replacement sequences, preserving their frequencies.
@@ -104,7 +131,7 @@ def update_pair_state(
 
     # 3. Register the new neighboring pairs and their frequencies.
     add_new_pairs(
-        new_sequences, pair_to_sequences, pair_to_frequencies
+        new_sequences, pair_to_sequences, pair_to_frequencies, max_heap
     )
 
 #############################################################
@@ -161,22 +188,22 @@ def train_bpe(
     # parallel processing causes high startup and IPC overhead. overhead is larger for smaller chunks.
     # For small files, this is not worth it. 
 
-    from multiprocessing import Pool
-    
-    cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
-    num_workers = min(cpu_count() or 1, len(pieces))
+    pretoken_counts = Counter()
+    if len(corpus) > 20_000_000:
+        from multiprocessing import Pool
 
-    # batch parallel pretokenization. 
-    chunk_size = (len(pieces) + num_workers - 1) // num_workers
-    chunks = [pieces[i : i + chunk_size] for i in range(0, len(pieces), chunk_size)]
-    with Pool(processes=num_workers) as pool:
-        pretoken_counts = Counter()
-        for counts in pool.map(count_chunk, chunks):
-            pretoken_counts.update(counts)
+        cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
+        num_workers = min(cpu_count() or 1, len(pieces))
 
-    # pretoken_counts = Counter()
-    # for piece in pieces:
-    #     pretoken_counts.update(re.findall(PAT, piece))
+        # batch parallel pretokenization.
+        chunk_size = (len(pieces) + num_workers - 1) // num_workers
+        chunks = [pieces[i : i + chunk_size] for i in range(0, len(pieces), chunk_size)]
+        with Pool(processes=num_workers) as pool:
+            for counts in pool.map(count_chunk, chunks):
+                pretoken_counts.update(counts)
+    else:
+        for piece in pieces:
+            pretoken_counts.update(re.findall(PAT, piece))
   
     sequences = Counter(
         {
@@ -218,6 +245,9 @@ def train_bpe(
             pair_to_sequences[pair].add(tokens)
             pair_to_frequencies[pair] += freq
 
+    max_heap = [(-freq, _ReversePair(pair)) for pair, freq in pair_to_frequencies.items()]
+    heapq.heapify(max_heap)
+
     pair_to_seq_time = perf_counter() - step_start
     print(f"pair_to_seq_time:  {pair_to_seq_time:.3f} seconds")
 
@@ -231,15 +261,20 @@ def train_bpe(
 
     while len(vocab) < vocab_size:
         start = perf_counter()
-        pair = find_max_pair_token(pair_to_frequencies)
-        finding_seconds += perf_counter() - start
+        pair, freq = find_max_pair_token(max_heap) # now this is O(1)
+        
         if pair is None:
             break
+        # check if this entry is correct
+        if freq != pair_to_frequencies.get(pair, 0):
+            continue
 
+        finding_seconds += perf_counter() - start
+        
         start = perf_counter()
         merges.append(pair)
         vocab[pair[0] + pair[1]] = len(vocab)
-        update_pair_state(pair, sequences, pair_to_sequences, pair_to_frequencies)
+        update_pair_state(pair, sequences, pair_to_sequences, pair_to_frequencies, max_heap)
         merging_seconds += perf_counter() - start
 
     #############################################################
@@ -251,129 +286,4 @@ def train_bpe(
     print(f"Total merge loop: {total_seconds:.3f} seconds")
 
     return {token_id: token for token, token_id in vocab.items()}, merges
-
-
-# need to give attention what if we have 
-        #       sequence = [b"a", b"a", b"a"]
-        #       merge = (b"a", b"a")
-        # then do you go with [b"aa", b"a"] vs [b"a", b"aa"]. actually simply apply your learned merges in their original order.
-        # usually left to right scan. 
-
-
-# my tokenizer should basically do the same thing as the training 
-
-
-# def encode(self, text):
-#         special_tokens = sorted(self.special_tokens or [], key=len, reverse=True)
-
-#         # 1. Split text while preserving special tokens.
-#         if special_tokens:
-#             pattern = re.compile(
-#                 "(" + "|".join(re.escape(token) for token in special_tokens) + ")"
-#             )
-#             pieces = pattern.split(text)
-#         else:
-#             pieces = [text]
-
-#         token_ids = []
-
-#         for piece in pieces:
-#             if not piece:
-#                 continue
-
-#             # 2. Special tokens already have IDs.
-#             if piece in special_tokens:
-#                 token_ids.append(self.token_to_id[piece.encode("utf-8")])
-#                 continue
-
-#             # 3. Pretokenize using the same regex as training.
-#             for pretoken in re.findall(PAT, piece):
-
-#                 # 4. Start with individual UTF-8 byte tokens.
-#                 sequence = [bytes([b]) for b in pretoken.encode("utf-8")]
-
-#                 # 5. Apply BPE merges in learned order.
-#                 for merge in self.merges:
-#                     new_sequence = []
-#                     i = 0
-
-#                     while i < len(sequence):
-#                         if (
-#                             i + 1 < len(sequence)
-#                             and (sequence[i], sequence[i + 1]) == merge
-#                         ):
-#                             new_sequence.append(sequence[i] + sequence[i + 1])
-#                             i += 2
-#                         else:
-#                             new_sequence.append(sequence[i])
-#                             i += 1
-
-#                     sequence = new_sequence
-
-#                 # 6. Convert final tokens to IDs.
-#                 token_ids.extend(self.token_to_id[token] for token in sequence)
-
-#         return token_ids
-# 
-# Optimized. 
-# implement it with a in-place two-pointer strategy. my thought was with a second array keeping track of the next idx and leaving the main sequence 
-    # fragmented with None. But this is not good for CPU memory fetching. 
-    # def encode(self, text):
-    #     special_tokens = sorted(self.special_tokens or [], key=len, reverse=True)
-
-    #     # 1. Split text while preserving special tokens.
-    #     if special_tokens:
-    #         pattern = re.compile(
-    #             "(" + "|".join(re.escape(token) for token in special_tokens) + ")"
-    #         )
-    #         pieces = pattern.split(text)
-    #     else:
-    #         pieces = [text]
-
-    #     token_ids = []
-
-    #     for piece in pieces:
-    #         if not piece:
-    #             continue
-
-    #         # 2. Special tokens already have IDs.
-    #         if piece in special_tokens:
-    #             token_ids.append(self.token_to_id[piece.encode("utf-8")])
-    #             continue
-
-    #         # 3. Pretokenize using the same regex as training.
-    #         for pretoken in re.findall(PAT, piece):
-
-    #             # 4. Start with individual UTF-8 byte tokens.
-    #             sequence = [bytes([b]) for b in pretoken.encode("utf-8")]
-
-    #             # 5. Apply BPE merges in learned order.
-    #             for merge in self.merges:
-    #                 read_ptr = 0
-    #                 write_ptr = 0
-    #                 n = len(sequence)
-                    
-    #                 while read_ptr < n:
-    #                     if (
-    #                         read_ptr + 1 < n 
-    #                         and (sequence[read_ptr], sequence[read_ptr + 1]) == merge
-    #                     ):
-    #                         # Overwrite directly at write_ptr
-    #                         sequence[write_ptr] = sequence[read_ptr] + sequence[read_ptr + 1]
-    #                         write_ptr += 1
-    #                         read_ptr += 2  # Skip both merged elements
-    #                     else:
-    #                         # No match: copy the element forward to compress the list
-    #                         sequence[write_ptr] = sequence[read_ptr]
-    #                         write_ptr += 1
-    #                         read_ptr += 1
-                    
-    #                 # Truncate the list to discard the leftover elements at the end
-    #                 del sequence[write_ptr:]
-
-    #             # 6. Convert final tokens to IDs.
-    #             token_ids.extend(self.token_to_id[token] for token in sequence)
-
-    #     return token_ids
-
 

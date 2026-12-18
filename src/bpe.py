@@ -107,8 +107,14 @@ def update_pair_state(
         new_sequences, pair_to_sequences, pair_to_frequencies
     )
 
-def count_piece(text):
-    return re.findall(PAT, text)
+#############################################################
+# function used for parallel processing. it will be used in the pretokenization step. 
+#############################################################
+def count_chunk(chunk):
+    counts = Counter()
+    for text in chunk:
+        counts.update(re.findall(PAT, text))
+    return counts
 
 def train_bpe(
     input_path: str | os.PathLike,
@@ -155,19 +161,24 @@ def train_bpe(
     # parallel processing causes high startup and IPC overhead. overhead is larger for smaller chunks.
     # For small files, this is not worth it. 
 
-    # from multiprocessing import Pool
+    from multiprocessing import Pool
     
-    # # cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
-    # # num_workers = min(cpu_count() or 1, len(pieces))
+    cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
+    num_workers = min(cpu_count() or 1, len(pieces))
 
-    # with Pool(processes=10) as pool:
-    #     pretoken_counts = Counter()
-    #     for counts in pool.map(count_piece, pieces, chunksize=10):
-    #         pretoken_counts.update(counts)
+    # we want to use round-robin here because this would balance the distribution of work 
+    # given from our analysis that there is 2 to 5,000 chars in the pieces. 
+    # Min: 2 | Max: 5,499
 
-    pretoken_counts = Counter()
-    for piece in pieces:
-        pretoken_counts.update(re.findall(PAT, piece))
+    chunks = [pieces[i::num_workers] for i in range(num_workers)]
+    with Pool(processes=num_workers) as pool:
+        pretoken_counts = Counter()
+        for counts in pool.map(count_chunk, chunks):
+            pretoken_counts.update(counts)
+
+    # pretoken_counts = Counter()
+    # for piece in pieces:
+    #     pretoken_counts.update(re.findall(PAT, piece))
   
     sequences = Counter(
         {
@@ -177,8 +188,8 @@ def train_bpe(
         }
     )
 
-    counting_time = perf_counter() - step_start
-    print(f"counting time:  {counting_time:.3f} seconds")
+    pretokenization_time = perf_counter() - step_start
+    print(f"pretokenization time:  {pretokenization_time:.3f} seconds")
 
     #############################################################
     # 4. Initialize the byte vocabulary and add special tokens

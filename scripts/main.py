@@ -65,7 +65,7 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
 
 def main():
-    prompt = "Why is the sky blue? Explain in two sentences."
+    prompt = "there is a lion and a fox in the forest. but they are very sad. No roaring"
     run_llm(prompt)
 
 

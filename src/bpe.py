@@ -1,12 +1,59 @@
 from collections import Counter, defaultdict
-import regex as re
 from pathlib import Path
 from time import perf_counter
+from multiprocessing import Pool
 import os
 import heapq
+import regex as re
 
 from .config import PAT
 
+def align_boundary(f, offset):
+    if offset == 0:
+        return 0
+
+    f.seek(offset - 1)
+
+    if f.read(1) != b"\n":
+        f.readline()
+
+    while True:
+        pos = f.tell()
+        line = f.readline()
+
+        if not line or not line.decode("utf-8")[0].isspace():
+            return pos
+
+def read_and_process_section(chunk):
+    file_path, start_byte, size, special_tokens = chunk
+    end_byte = start_byte + size
+    with open(file_path, "rb") as f:
+        actual_start = align_boundary(f, start_byte)
+        actual_end = align_boundary(f, end_byte)
+
+        if actual_start >= actual_end:
+            return Counter()
+
+        f.seek(actual_start)
+        data = f.read(actual_end - actual_start)
+
+    corpus = data.decode("utf-8")
+    special_tokens = sorted(special_tokens or [], key=len, reverse=True)
+
+    if special_tokens:
+        special_pattern = re.compile(
+            "|".join(re.escape(token) for token in special_tokens)
+        )
+        pieces = special_pattern.split(corpus)
+    else:
+        pieces = [corpus]
+
+    del corpus
+
+    pretoken_counts = Counter()
+    for text in pieces:
+        pretoken_counts.update(re.findall(PAT, text))
+    return pretoken_counts
 
 
 # lightweight wrapper around a tuple of bytes for use in a max-heap, 
@@ -34,19 +81,17 @@ def find_max_pair_token(max_heap : list):
 # 2. Remove affected sequences and subtract their pair counts
 #############################################################
 # Example: Removing both copies of (b"a", b"a", b"a") subtracts all four matches.
-def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_sequences, max_heap):
+def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_sequences, changed_pairs):
 
     for sequence, freq in affected_sequences.items():
 
         for pair in zip(sequence, sequence[1:]):
             pair_to_frequencies[pair] -= freq
             pair_to_sequences[pair].discard(sequence)
+            changed_pairs.add(pair)
 
-           
             if pair_to_frequencies[pair] == 0:
                 del pair_to_frequencies[pair]
-            else:
-                heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
 
             if not pair_to_sequences[pair]:
                 del pair_to_sequences[pair]
@@ -85,14 +130,12 @@ def build_new(merged_pair, affected_sequences, sequences):
 # 4. Index adjacent pairs in the replacement sequences
 #############################################################
 # Example: The two replacement sequences contribute 2 to the frequency of (b"aa", b"a").
-def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies, max_heap):
+def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies, changed_pairs):
     for sequence, freq in new_sequences.items():
         for pair in zip(sequence, sequence[1:]):
             pair_to_sequences[pair].add(sequence)
             pair_to_frequencies[pair] += freq
-            heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
-
-            
+            changed_pairs.add(pair)
     
             
 #############################################################
@@ -108,9 +151,11 @@ def update_pair_state(
         for sequence in pair_to_sequences[merged_pair]
     }
 
+    changed_pairs = set()
+
     # 1. Remove old sequences and their pair contributions.
     remove_old(
-       sequences, pair_to_sequences, pair_to_frequencies, affected_sequences, max_heap
+       sequences, pair_to_sequences, pair_to_frequencies, affected_sequences, changed_pairs
     )
 
     # 2. Build replacement sequences, preserving their frequencies.
@@ -120,8 +165,14 @@ def update_pair_state(
 
     # 3. Register the new neighboring pairs and their frequencies.
     add_new_pairs(
-        new_sequences, pair_to_sequences, pair_to_frequencies, max_heap
+        new_sequences, pair_to_sequences, pair_to_frequencies, changed_pairs
     )
+
+    # 4. Push each modified pair once to the max-heap.
+    for pair in changed_pairs:
+        freq = pair_to_frequencies.get(pair, 0)
+        if freq > 0:
+            heapq.heappush(max_heap, (-freq, _ReversePair(pair)))
 
 #############################################################
 # function used for parallel processing. it will be used in the pretokenization step. 
@@ -139,60 +190,22 @@ def train_bpe(
 ) -> tuple[dict[int, bytes], list[tuple[bytes, bytes]]]:
 
     #############################################################
-    # 1. Read the training corpus
+    # 1. Read and process the training corpus (Multiprocessing)
     #############################################################
     start = perf_counter()
     path = Path(input_path)
 
-    if path.is_file():
-        corpus = path.read_text(encoding="utf-8")
-    else:
+    if not path.is_file():
         raise FileNotFoundError(f"File not found: {path}")
-    
-    reading_time = perf_counter() - start
-    print(f"Reading time:  {reading_time:.3f} seconds")
-
-    #############################################################
-    # 2. Split the corpus at special tokens
-    #############################################################
-    step_start = perf_counter()
-    special_tokens = sorted(special_tokens or [], key=len, reverse=True)
-
-    if special_tokens:
-        special_pattern = re.compile(
-            "|".join(re.escape(token) for token in special_tokens)
-        )
-        pieces = special_pattern.split(corpus)
-    else:
-        pieces = [corpus]
-
-    split_time = perf_counter() - step_start
-    print(f"Split time:  {split_time:.3f} seconds")
-
-    #############################################################
-    # 3. Count pretokens and convert them to byte sequences
-    #############################################################
-    step_start = perf_counter()
-
-    # parallel processing causes high startup and IPC overhead. overhead is larger for smaller chunks.
-    # For small files, this is not worth it. 
 
     pretoken_counts = Counter()
-    if len(corpus) > 30_000_000:
-        from multiprocessing import Pool
-
-        cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
-        num_workers = min(cpu_count() or 1, len(pieces))
-
-        # batch parallel pretokenization.
-        chunk_size = (len(pieces) + num_workers - 1) // num_workers
-        chunks = [pieces[i : i + chunk_size] for i in range(0, len(pieces), chunk_size)]
-        with Pool(processes=num_workers) as pool:
-            for counts in pool.map(count_chunk, chunks):
-                pretoken_counts.update(counts)
-    else:
-        for piece in pieces:
-            pretoken_counts.update(re.findall(PAT, piece))
+    cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
+    num_workers = cpu_count() if not path.stat().st_size < 20_000_000 else 1
+    chunk_size = (path.stat().st_size + num_workers - 1) // num_workers
+    chunks = [(path, chunk_size * i, chunk_size, special_tokens) for i in range(num_workers)]
+    with Pool(processes=num_workers) as pool:
+        for counts in pool.map(read_and_process_section, chunks):
+            pretoken_counts.update(counts)
   
     sequences = Counter(
         {
@@ -202,8 +215,7 @@ def train_bpe(
         }
     )
 
-    pretokenization_time = perf_counter() - step_start
-    print(f"pretokenization time:  {pretokenization_time:.3f} seconds")
+    pretokenization_time = perf_counter() - start
 
     #############################################################
     # 4. Initialize the byte vocabulary and add special tokens
@@ -216,7 +228,6 @@ def train_bpe(
     })
     # special_tokens must not contain duplicates to keep the ID contingous.
     init_vocab_time = perf_counter() - step_start
-    print(f"init_vocab_time:  {init_vocab_time:.3f} seconds")
 
     #############################################################
     # 5. Index adjacent pairs and count their occurrences
@@ -238,7 +249,6 @@ def train_bpe(
     heapq.heapify(max_heap)
 
     pair_to_seq_time = perf_counter() - step_start
-    print(f"pair_to_seq_time:  {pair_to_seq_time:.3f} seconds")
 
     #############################################################
     # 6. Learn merges by repeatedly combining the most frequent pair
@@ -270,6 +280,9 @@ def train_bpe(
     # 7. Report merge timings and return the vocabulary and merges
     #############################################################
     total_seconds = perf_counter() - training_start
+    print(f"Pretokenization:  {pretokenization_time:.3f} seconds")
+    print(f"Init vocab:       {init_vocab_time:.3f} seconds")
+    print(f"Pair to seq:      {pair_to_seq_time:.3f} seconds")
     print(f"Finding pairs:    {finding_seconds:.3f} seconds")
     print(f"Applying merges:  {merging_seconds:.3f} seconds")
     print(f"Total merge loop: {total_seconds:.3f} seconds")

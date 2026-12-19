@@ -45,15 +45,8 @@ def remove_old(sequences, pair_to_sequences, pair_to_frequencies, affected_seque
            
             if pair_to_frequencies[pair] == 0:
                 del pair_to_frequencies[pair]
-                # pop from heap if possible 
-                if max_heap[0][1].pair == pair:
-                    heapq.heappop(max_heap)
             else:
-                # update heap if the pair is at the top. 
-                if max_heap[0][1].pair == pair:
-                    heapq.heapreplace(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
-                else:
-                    heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
+                heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
 
             if not pair_to_sequences[pair]:
                 del pair_to_sequences[pair]
@@ -97,11 +90,7 @@ def add_new_pairs(new_sequences, pair_to_sequences, pair_to_frequencies, max_hea
         for pair in zip(sequence, sequence[1:]):
             pair_to_sequences[pair].add(sequence)
             pair_to_frequencies[pair] += freq
-            
-            if pair == max_heap[0][1].pair:
-                heapq.heapreplace(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
-            else:
-                heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
+            heapq.heappush(max_heap, (-pair_to_frequencies[pair], _ReversePair(pair)))
 
             
     
@@ -189,7 +178,7 @@ def train_bpe(
     # For small files, this is not worth it. 
 
     pretoken_counts = Counter()
-    if len(corpus) > 20_000_000:
+    if len(corpus) > 30_000_000:
         from multiprocessing import Pool
 
         cpu_count = getattr(os, "process_cpu_count", os.cpu_count)

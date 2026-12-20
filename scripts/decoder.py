@@ -101,6 +101,7 @@ def generator(
         weights_only=True
     )
     model.eval()
+    model.to(input_ids.device)
     finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device) 
 
     past_kv = []

@@ -43,7 +43,13 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
     tokenizer = Tokenizer(vocab, merges, ["<|endoftext|>"])
 
-    input_ids = torch.tensor([tokenizer.encode(prompt)])
+    device = (
+        "cuda" if torch.cuda.is_available() else
+        "mps" if torch.backends.mps.is_available() else
+        "cpu"
+    )
+
+    input_ids = torch.tensor([tokenizer.encode(prompt)], device=device)
 
     print("Decoding...")
 

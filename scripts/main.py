@@ -1,6 +1,7 @@
 """Train the TinyStories transformer with the assignment's starting settings."""
 
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 
 from scripts import loading_together
@@ -11,7 +12,7 @@ from argparse import ArgumentParser
 
 import torch
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+ROOT_DIR = Path(__file__).resolve().parents[1]
 
 
 TOKEN_BUDGET = 327_680_000
@@ -33,34 +34,48 @@ def train_llm():
         *sys.argv[1:],
     ])
 
-def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float = 0.85):
+def run_llm(max_token: int = 100, temp: float = 1.0, p_val: float = 0.85):
     parser = ArgumentParser()
     parser.add_argument("--model-path", type=str, required=True)
+    parser.add_argument("--max_prompts", type=int, default=0)
+    parser.add_argument("--device", type=str)
     args = parser.parse_args()
 
-    vocab = load_pkl(DATA_DIR / "vocab.pkl")
-    merges = load_pkl(DATA_DIR / "merges.pkl")
+    vocab = load_pkl(ROOT_DIR / "data" / "vocab.pkl")
+    merges = load_pkl(ROOT_DIR / "data" / "merges.pkl")
 
     tokenizer = Tokenizer(vocab, merges, ["<|endoftext|>"])
 
     device = (
+        args.device if args.device else
         "cuda" if torch.cuda.is_available() else
-        "mps" if torch.backends.mps.is_available() else
+        # "mps" if torch.backends.mps.is_available() else
         "cpu"
     )
 
-    input_ids = torch.tensor([tokenizer.encode(prompt)], device=device)
+    prompts = sorted((ROOT_DIR / "prompts").glob("*.txt"))[:args.max_prompts if args.max_prompts > 0 else None]
+    if not prompts:
+        raise ValueError("Add a .txt file to prompts/")
+    encoded = [tokenizer.encode(path.read_text(encoding="utf-8")) for path in prompts]
+    length = max(map(len, encoded))
+    pad_id = tokenizer.token_to_id[b"<|endoftext|>"]
+    input_ids = torch.tensor(
+        [[pad_id] * (length - len(ids)) + ids for ids in encoded], device=device
+    )
 
     print("Decoding...")
-
-    # if you have more batches then they can't be streamed to the same output window. 
     metrics = {}
-    for i, result in stream_text(
-        args, max_token=max_token, temp=temp, p_val=p_val, input_ids=input_ids, metrics=metrics
-    ):
-        print(result, end="", flush=True)
+    with ExitStack() as stack:
+        outputs = [
+            stack.enter_context((ROOT_DIR / "outputs" / f"out_{i}.txt").open("w", encoding="utf-8"))
+            for i in range(len(prompts))
+        ]
+        for i, result in stream_text(
+            args, max_token=max_token, temp=temp, p_val=p_val, input_ids=input_ids, metrics=metrics
+        ):
+            outputs[i].write(result)
+            outputs[i].flush()
 
-    print()
     print(f"TTFT = {metrics['ttft_seconds']:.6f} s")
     tokens_per_second = metrics["tokens_per_second"]
     if tokens_per_second is None:
@@ -71,9 +86,7 @@ def run_llm(prompt: str, max_token: int = 100, temp: float = 1.0, p_val: float =
 
 
 def main():
-    prompt = "there is a lion and a fox in the forest. but they are very sad. No roaring"
-    run_llm(prompt)
-
+    run_llm()
 
 
 if __name__ == "__main__":

@@ -49,7 +49,7 @@ def run_llm(max_token: int = 100, temp: float = 1.0, p_val: float = 0.85):
     device = (
         args.device if args.device else
         "cuda" if torch.cuda.is_available() else
-        # "mps" if torch.backends.mps.is_available() else
+        "mps" if torch.backends.mps.is_available() else
         "cpu"
     )
 
@@ -63,7 +63,7 @@ def run_llm(max_token: int = 100, temp: float = 1.0, p_val: float = 0.85):
         [[pad_id] * (length - len(ids)) + ids for ids in encoded], device=device
     )
 
-    print("Decoding...")
+    print("Running two warm-ups, then benchmarking... on device:", device)
     metrics = {}
     with ExitStack() as stack:
         outputs = [
@@ -79,9 +79,14 @@ def run_llm(max_token: int = 100, temp: float = 1.0, p_val: float = 0.85):
     print(f"TTFT = {metrics['ttft_seconds']:.6f} s")
     tokens_per_second = metrics["tokens_per_second"]
     if tokens_per_second is None:
-        print("TPS = unavailable (no steps after the first token)")
+        print("Aggregate and per-sequence TPS unavailable (no decode steps)")
     else:
-        print(f"TPS = {tokens_per_second:.2f} tokens/s")
+        print(f"Aggregate TPS = {tokens_per_second:.2f} tokens/s")
+        rates = [rate for rate in metrics["per_sequence_tps"] if rate is not None]
+        if rates:
+            print(f"Mean per-sequence TPS = {sum(rates) / len(rates):.2f} tokens/s")
+        else:
+            print("Mean per-sequence TPS unavailable (all prompts finished at prefill)")
 
 
 

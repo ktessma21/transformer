@@ -81,13 +81,14 @@ if target == "gpu-train":
         if load(number) == (number, "TRAINING", started):
             save(number, "RUNNING")
 
-if target == "gpu-benchmark" and state == "RUNNING":
+if target in ("gpu-benchmark", "gpu-exec") and state == "RUNNING":
     # Zero pauses the idle countdown during inference.
     save(number, "RUNNING", 0)
-    status = run(target)
-    if load(number) == (number, "RUNNING", 0):
-        save(number, "RUNNING")
-    sys.exit(status)
+    try:
+        sys.exit(run(target))
+    finally:
+        if load(number) == (number, "RUNNING", 0):
+            save(number, "RUNNING")
 
 status = run(target)
 if status:

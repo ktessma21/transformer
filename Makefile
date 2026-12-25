@@ -39,13 +39,13 @@ _gpu-sync:
 _gpu-benchmark:
 	$(UPLOAD) "$(MODEL)" $(REMOTE)/benchmark.pt
 	@printf '%s\n' '%%bash' 'set -e' 'cd $(REMOTE)' \
-		'python -u -m scripts.main --device cuda --model-path benchmark.pt --max_prompts $(MAX_PROMPTS)' | $(EXEC)
+		'python -u -m scripts.inference --device cuda --model-path benchmark.pt --max_prompts $(MAX_PROMPTS)' | $(EXEC)
 
 _gpu-train:
 	$(UPLOAD) data/dev.bin $(REMOTE)/data/dev.bin
 	$(UPLOAD) data/train.bin $(REMOTE)/data/train.bin
 	@printf '%s\n' '%%bash' 'set -e' 'cd $(REMOTE)' \
-		'python -u -c "from scripts.main import train_llm; train_llm()" --device cuda $(TRAIN_ARGS)' | $(EXEC)
+		'python -u -c "from scripts.inference import train_llm; train_llm()" --device cuda $(TRAIN_ARGS)' | $(EXEC)
 
 _gpu-stop:
 	$(COLAB) stop -s $(SESSION)

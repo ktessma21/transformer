@@ -6,7 +6,7 @@ from pathlib import Path
 
 from scripts import loading_together
 from scripts.model_config import MODEL_CONFIG
-from .decoder import load_pkl, stream_text
+from src.decoder import load_pkl, stream_text
 from src.Tokenizer import Tokenizer
 from argparse import ArgumentParser
 

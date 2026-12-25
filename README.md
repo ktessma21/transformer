@@ -49,7 +49,7 @@ cd ..
 Run from the project root:
 
 ```sh
-python -m scripts.main
+python -m scripts.inference
 python -m scripts.evaluate_tokenizer
 python -m scripts.tokenize_datasets
 ```

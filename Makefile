@@ -1,7 +1,7 @@
 # Run from the repository root. Only explicit GPU targets contact Colab.
 COLAB ?= uvx --from google-colab-cli colab
 SESSION ?= transformer
-GPU ?= A100
+GPU ?= T4
 MODEL ?= model/step_95000.pt
 MAX_PROMPTS ?= 0
 TRAINING ?= 0
